@@ -1,6 +1,6 @@
 "use client";
 
-import { REDUCED_MOTION_QUERY } from "@/lib/motionQueries";
+import { GROW_BAND_QUERY, REDUCED_MOTION_QUERY } from "@/lib/motionQueries";
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
@@ -30,11 +30,12 @@ export function GrowBand({
     const el = ref.current;
     if (!el) return;
     const reduce = window.matchMedia(REDUCED_MOTION_QUERY);
+    const wide = window.matchMedia(GROW_BAND_QUERY);
     let frame = 0;
 
     const update = () => {
       frame = 0;
-      if (reduce.matches) {
+      if (reduce.matches || !wide.matches) {
         el.style.setProperty("--grow", "1");
         return;
       }
@@ -52,11 +53,13 @@ export function GrowBand({
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     reduce.addEventListener("change", schedule);
+    wide.addEventListener("change", schedule);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       reduce.removeEventListener("change", schedule);
+      wide.removeEventListener("change", schedule);
     };
   }, []);
 
