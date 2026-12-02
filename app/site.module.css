@@ -167,13 +167,23 @@
   --mnav-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --mnav-stagger: 45ms;
   position: fixed;
-  inset: 0;
+  /*
+   * Closed: zero height, pinned to the top. iOS 26 Safari paints a solid bar
+   * behind its bottom toolbar whenever a fixed element touches the bottom
+   * edge, so the full-screen root only reaches down while the menu is open.
+   * The 0s transition delayed by the close animation keeps the backdrop's
+   * fade-out visible before the root collapses.
+   */
+  inset: 0 0 100% 0;
   z-index: 50;
   pointer-events: none;
+  transition: bottom 0s linear var(--mnav-duration);
 }
 
 .fabRootOpen {
+  bottom: 0;
   pointer-events: auto;
+  transition: bottom 0s;
 }
 
 .fabBackdrop {
