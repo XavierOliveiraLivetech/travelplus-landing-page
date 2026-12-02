@@ -326,7 +326,66 @@ button.stepButton:focus-visible {
 }
 
 .optionCompact {
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
+}
+
+/* Plan cards: name and price share the top row; the description and the
+   feature list drop below and take the card's full width (after the radio). */
+.optionPlan {
+  row-gap: 0.25rem;
+}
+
+.optionPlan .optionBody {
+  display: contents;
+}
+
+/* centred on the name's first line once it drops to the price's baseline */
+.optionPlan .radio {
+  grid-column: 1;
+  grid-row: 1;
+  margin-top: 0.4375rem;
+}
+
+/* Name and price share one text baseline, whatever their font sizes */
+.optionPlan .optionName {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: baseline;
+}
+
+.optionPlan .optionPrice {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: baseline;
+}
+
+/* "Mais escolhido": a tab sitting on the card's top border, lined up with the
+   plan name, so it never wraps under the name or pushes the list down. */
+.optionPlan .badge {
+  position: absolute;
+  top: 0;
+  /* card padding + radio + column gap = the name's left edge */
+  left: calc(1.125rem + 1.25rem + 0.875rem);
+  transform: translateY(-50%);
+  border: 1px solid color-mix(in srgb, var(--brand-orange) 28%, var(--branco));
+  padding: 0.2rem 0.55rem;
+}
+
+/* room above the card for the half of the tab that sits outside it */
+.optionPlan:has(.badge) {
+  margin-top: 0.5rem;
+}
+
+/* "Sob consulta" takes the same line box as a price, so its card lines up too */
+.optionPlan .optionPriceNote {
+  line-height: 1.9375rem;
+}
+
+.optionPlan .optionText,
+.optionPlan .includesWrap {
+  grid-column: 2 / -1;
+  min-width: 0;
 }
 
 .radio {
@@ -438,6 +497,7 @@ button.stepButton:focus-visible {
 
 .includesStack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .includesStack > * {
@@ -451,6 +511,8 @@ button.stepButton:focus-visible {
 
 .includes {
   display: grid;
+  /* shorter lists keep their row height inside the tallest list's cell */
+  align-content: start;
   gap: 0.375rem 1.25rem;
   margin: 0;
   padding: 0.875rem 0 0;
@@ -468,16 +530,20 @@ button.stepButton:focus-visible {
   transition-delay: 0.06s;
 }
 
+/* check sits on the first line, so a two-line item keeps its icon at the top */
 .includes li {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   font-size: var(--font-14);
+  line-height: 1.45;
   color: var(--ink-soft);
 }
 
 .includes svg {
   flex: none;
+  /* centred on the first line of text (line-height 1.45) */
+  margin-top: calc((1.45em - 0.85rem) / 2);
   width: 0.85rem;
   height: 0.85rem;
   color: var(--ui-success);
@@ -509,11 +575,6 @@ button.stepButton:focus-visible {
 .optionPriceNote {
   font-size: var(--font-14);
   color: var(--ink-muted);
-}
-
-.optionIcon {
-  color: var(--ink-muted);
-  font-size: 1.125rem;
 }
 
 /* Payment tiles: icon + check on top, text below */
@@ -913,9 +974,196 @@ button.stepButton:focus-visible {
 
 /* ---------- Breakpoints ---------- */
 
+/* Phones: the plan cards drop the description; name, price and features say enough */
+@media (max-width: 599.98px) {
+  .optionPlan .optionText {
+    display: none;
+  }
+
+  /* "99 € / mês" on one line; on the narrowest phones "/ mês" drops under
+     the amount rather than squeezing the plan name */
+  .optionPlan .optionPrice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 0 0.25rem;
+    min-width: 0;
+  }
+
+  /* The name column never gets narrower than the longest word, so a plan
+     name is never broken mid-word ("Standa / rd") */
+  .optionPlan {
+    grid-template-columns: auto minmax(min-content, 1fr) auto;
+  }
+
+  .optionPlan .optionName {
+    overflow-wrap: normal;
+  }
+
+  /* "Sob consulta" may break onto two lines beside a long name */
+  .optionPlan .optionPriceNote {
+    white-space: normal;
+    text-align: right;
+  }
+
+  /* Phones: the open card fits its own list instead of reserving the
+     tallest plan's height, which left a large empty gap at narrow widths */
+  .optionPlan .includesSizer {
+    display: none;
+  }
+}
+
+/* Duration step on phones: the per-option line ("Pago mês a mês",
+   "Equivale a … por mês") is dropped; name, saving and price say enough. */
+@media (max-width: 445px) {
+  .optionDuration .optionText {
+    display: none;
+  }
+
+  /* "Poupa X%" always sits under the duration name here */
+  .optionDuration .optionName {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* "1099 € / semestre" on one line */
+  .optionDuration .optionPrice {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  /* the name column never gets narrower than its word ("Semestral") */
+  .optionDuration {
+    grid-template-columns: auto minmax(min-content, 1fr) auto;
+  }
+
+  .optionDuration .optionName {
+    overflow-wrap: normal;
+  }
+}
+
+/* Small phones: like the plan cards, tighter padding and a name and price
+   that scale down so "Semestral" and "1999 € / semestre" share one row. */
+@media (max-width: 400px) {
+  .optionDuration {
+    column-gap: 0.625rem;
+    padding-inline: 0.875rem;
+  }
+
+  .optionDuration .optionName {
+    font-size: clamp(0.875rem, 4.2vw, 1rem);
+  }
+
+  .optionDuration .optionPrice strong {
+    font-size: clamp(1rem, 5.3vw, 1.25rem);
+  }
+}
+
+/* Set from AdesaoWizard when any "Poupa X%" tag would not fit beside its
+   name: every tag then sits under its name, so the cards stay alike. */
+.durationOptions[data-stack-badges] .optionName {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Small phones: the step's content takes the purple header's full width,
+   and the plan name and price scale down so each card's top row fits on
+   one line. */
+@media (max-width: 400px) {
+  .optionPlan {
+    column-gap: 0.625rem;
+    padding-inline: 0.875rem;
+  }
+
+  /* keeps the "Mais escolhido" tab on the name's left edge */
+  .optionPlan .badge {
+    left: calc(0.875rem + 1.25rem + 0.625rem);
+  }
+
+  .optionPlan .optionName {
+    font-size: clamp(0.875rem, 4.2vw, 1rem);
+  }
+
+  .optionPlan .optionPrice {
+    flex-wrap: nowrap;
+  }
+
+  /* everything in the top row is one line here, so centre it on that row */
+  .optionPlan .radio,
+  .optionPlan .optionName,
+  .optionPlan .optionPrice {
+    align-self: center;
+    margin-top: 0;
+  }
+
+  .optionPlan .optionPrice strong {
+    font-size: clamp(1rem, 5.3vw, 1.25rem);
+  }
+
+  .optionPlan .optionPriceNote {
+    white-space: nowrap;
+    font-size: clamp(0.75rem, 3.6vw, 0.875rem);
+  }
+}
+
+/* Smallest phones: the feature list starts under the radio. Each check is
+   centred in a box as wide as the radio, and the text starts where the plan
+   name does. */
+@media (max-width: 375px) {
+  /* the step's content takes the purple header's full width */
+  .panel {
+    padding-inline: 0;
+  }
+
+  .optionPlan .includesWrap {
+    grid-column: 1 / -1;
+  }
+
+  .optionPlan .includes li {
+    gap: 0.625rem;
+  }
+
+  .optionPlan .includes svg {
+    margin-inline: calc((1.25rem - 0.85rem) / 2);
+  }
+}
+
 @media (min-width: 600px) {
+  /* From 600px the description and features stay in the name's column,
+     with the price beside them on the right (the full-width rows are phone-only). */
+  .optionPlan .optionPrice {
+    grid-row: 1 / span 3;
+  }
+
+  .optionPlan .includesWrap {
+    grid-column: 2;
+  }
+
+  /* One line only: the description may run under the price column (mostly
+     empty below the amount), keeping clear of the "/ mês" on its right. If a
+     future text is longer still, it ends in an ellipsis instead of wrapping. */
+  .optionPlan .optionText {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    padding-right: 3rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* "Sob consulta" has no "/ mês" line to keep clear of */
+  .optionPlan:has(.optionPriceNote) .optionText {
+    padding-right: 0;
+  }
+
+  /* Two columns only when each one fits the longest item of any plan on one
+     line ("Todos os calendários e widgets"); otherwise a single column. */
   .includes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
   }
 
   .optionsGrid {
@@ -992,5 +1240,231 @@ button.stepButton:focus-visible {
   .prev:active:not(:disabled),
   .next:active:not(:disabled) {
     transform: none;
+  }
+}
+
+/* ---------- Phones up to 599px: tags ----------
+   "Mais escolhido" and "Poupa X%": a tab on the card's top border, lined
+   up with the name (as on desktop), so they never squeeze or wrap the
+   name and price row. */
+@media (max-width: 599.98px) {
+  .optionPlan .badge,
+  .optionDuration .badge {
+    position: absolute;
+    top: 0;
+    left: calc(1.125rem + 1.25rem + 0.875rem);
+    transform: translateY(-50%);
+    border: 1px solid color-mix(in srgb, var(--brand-orange) 28%, var(--branco));
+    padding: 0.2rem 0.55rem;
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .optionPlan:has(.badge),
+  .optionDuration:has(.badge) {
+    margin-top: 0.5rem;
+  }
+
+  /* The tag no longer sits in the name, so the name stays one line */
+  .optionDuration .optionName,
+  .durationOptions[data-stack-badges] .optionName {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+/* ---------- Phones up to 520px ----------
+   Only layout fixes here; colours, type and shapes stay the same. */
+@media (max-width: 520px) {
+
+  /* Duration price: amount over period, like on larger screens, so
+     "1099 €" and "/ semestre" never crowd the duration name */
+  .optionDuration .optionPrice {
+    display: grid;
+    justify-items: end;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .optionDuration .radio,
+  .optionDuration .optionBody {
+    align-self: center;
+    margin-top: 0;
+  }
+
+  /* Emails wrap before the "@" (see EmailText), never mid-word */
+  .optionCompact .optionName {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  .optionCompact .optionName > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Text fields take the full width */
+  .float {
+    max-width: none;
+  }
+
+  /* Buttons: same width, height and type everywhere; a lone button (first
+     step, final screen) takes the full row. */
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .prev,
+  .next,
+  .primary {
+    min-height: 3rem;
+    padding: 0 1rem;
+    font-size: var(--font-14);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .primary {
+    width: 100%;
+    max-width: 28rem;
+    border: 1px solid transparent;
+  }
+
+  .next {
+    margin-left: 0;
+  }
+
+  .primary svg {
+    font-size: 1rem;
+  }
+
+  .next:only-child {
+    grid-column: 1 / -1;
+  }
+
+  /* "Reenviar código" and "Usar outro email" share one row when they fit */
+  .inlineActions {
+    justify-content: space-between;
+    gap: 0 1rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .optionPlan .badge,
+  .optionDuration .badge {
+    left: calc(0.875rem + 1.25rem + 0.625rem);
+  }
+}
+
+/* Duration step up to 445px: the per-option line is hidden, so "Poupa X%"
+   takes its place under the duration name instead of the top-border tab. */
+@media (max-width: 445px) {
+  .optionDuration .badge {
+    position: static;
+    transform: none;
+    border: 0;
+    padding: 0.25rem 0.55rem;
+  }
+
+  .optionDuration:has(.badge) {
+    margin-top: 0;
+  }
+
+  .optionDuration .optionName,
+  .durationOptions[data-stack-badges] .optionName {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Plan step up to 599px: the description is hidden, so "Mais escolhido"
+   takes its place under the plan name, and the price shows the amount on
+   one line with "/ mês" on the line below (as on the duration step).
+   The radio and price are centred on the name (and tag, when there is one). */
+@media (max-width: 599.98px) {
+  .optionPlan .badge {
+    position: static;
+    transform: none;
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    align-self: start;
+    border: 0;
+    padding: 0.25rem 0.55rem;
+  }
+
+  .optionPlan:has(.badge) {
+    margin-top: 0;
+  }
+
+  .optionPlan .optionPrice {
+    display: grid;
+    justify-items: end;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .optionPlan .radio,
+  .optionPlan .optionName,
+  .optionPlan .optionPrice {
+    align-self: center;
+    margin-top: 0;
+  }
+
+  .optionPlan:has(.badge) .radio,
+  .optionPlan:has(.badge) .optionPrice {
+    grid-row: 1 / span 2;
+  }
+
+  .optionPlan:has(.badge) .optionName {
+    align-self: end;
+  }
+}
+
+/* Duration step up to 599px: same as the plan cards at these widths. The
+   per-option line is hidden, "Poupa X%" takes its place under the name,
+   the price shows the amount over the period, and the radio and price are
+   centred on the name (and tag). */
+@media (max-width: 599.98px) {
+  .optionDuration {
+    grid-template-columns: auto minmax(min-content, 1fr) auto;
+  }
+
+  .optionDuration .optionText {
+    display: none;
+  }
+
+  .optionDuration .badge {
+    position: static;
+    transform: none;
+    border: 0;
+    padding: 0.25rem 0.55rem;
+  }
+
+  .optionDuration:has(.badge) {
+    margin-top: 0;
+  }
+
+  .optionDuration .optionName,
+  .durationOptions[data-stack-badges] .optionName {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: 0.25rem;
+    overflow-wrap: normal;
+  }
+
+  .optionDuration .optionPrice {
+    display: grid;
+    justify-items: end;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .optionDuration .radio,
+  .optionDuration .optionBody,
+  .optionDuration .optionPrice {
+    align-self: center;
+    margin-top: 0;
   }
 }

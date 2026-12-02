@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { HistorySlideTransition } from "@/components/HistorySlideTransition";
@@ -19,6 +19,19 @@ export const metadata: Metadata = {
   },
   description:
     "Plataforma SaaS portuguesa para agências: motor de pesquisa multi-operador, widget no site, orçamentos, reservas e gestão num só lugar.",
+};
+
+// viewport-fit=cover: on notched phones the page paints under the status bar
+// instead of leaving an empty strip; headers pad themselves with
+// env(safe-area-inset-top) so their content stays clear of it.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  // Colour of the browser / status bar strip. White matches the solid
+  // headers; the landing page's SiteHeader swaps it to the hero colour
+  // while its header sits transparent on the hero.
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({

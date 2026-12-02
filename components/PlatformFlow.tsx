@@ -455,11 +455,11 @@ function ExtrasScene() {
                   i === INSURANCE_PICK ? ({ "--press": "2150ms" } as CssVars) : undefined
                 }
               >
-                <span className={styles.btnIdle}>Escolher</span>
+                <span className={styles.btnIdle}>Selecionar</span>
                 {i === INSURANCE_PICK ? (
                   <span className={styles.btnDone}>
                     <LuCheck aria-hidden />
-                    Escolhido
+                    Selecionado
                   </span>
                 ) : null}
                 {i === INSURANCE_PICK ? (

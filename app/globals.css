@@ -138,7 +138,7 @@
 
 html {
   /* Nav links glide to their section and land clear of the fixed header. */
-  scroll-padding-top: 4.5rem;
+  scroll-padding-top: calc(4.5rem + env(safe-area-inset-top, 0px));
   /*
    * Kill document-level horizontal scroll. Use clip (not hidden) so we do not
    * force overflow-y to auto — that would break position:sticky descendants.

@@ -9,7 +9,6 @@ import {
   LuExternalLink,
   LuLandmark,
   LuLoaderCircle,
-  LuMail,
   LuReceipt,
   LuSmartphone,
 } from "react-icons/lu";
@@ -109,6 +108,19 @@ function FieldError({ id, message }: { id: string; message: string | null }) {
   );
 }
 
+/** Masked email that, when it has to wrap, breaks before the "@" instead of mid-word. */
+function EmailText({ email }: { email: string }) {
+  const at = email.indexOf("@");
+  if (at <= 0) return <>{email}</>;
+  return (
+    <span>
+      {email.slice(0, at)}
+      <wbr />
+      {email.slice(at)}
+    </span>
+  );
+}
+
 export function AdesaoWizard({
   planos,
   selectedSlug,
@@ -132,6 +144,7 @@ export function AdesaoWizard({
 
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const slideRef = useRef<HTMLDivElement | null>(null);
+  const durationRef = useRef<HTMLFieldSetElement | null>(null);
   const firstRender = useRef(true);
 
   const plano = planos.find((p) => p.slug === selectedSlug) ?? null;
@@ -161,6 +174,38 @@ export function AdesaoWizard({
       slide?.querySelector<HTMLInputElement>('fieldset[aria-invalid="true"] input');
     control?.focus();
   }, [error]);
+
+  // Duration step: the "Poupa X%" tags move under the name together. If any
+  // one of them would not fit beside its name, all of them go below, so the
+  // cards keep one shape. Measured against the name column, which stacking
+  // does not change, so the check never flips back and forth.
+  useEffect(() => {
+    if (step !== DURACAO) return;
+    const fieldset = durationRef.current;
+    if (!fieldset) return;
+
+    const update = () => {
+      const tight = Array.from(fieldset.querySelectorAll<HTMLElement>("[data-duration-name]")).some(
+        (name) => {
+          const badge = name.querySelector<HTMLElement>("[data-saving]");
+          const label = name.firstChild;
+          if (!badge || !label) return false;
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const gap = parseFloat(getComputedStyle(name).columnGap) || 0;
+          const needed = range.getBoundingClientRect().width + gap + badge.getBoundingClientRect().width;
+          return needed > name.clientWidth + 0.5;
+        },
+      );
+      fieldset.toggleAttribute("data-stack-badges", tight);
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(fieldset);
+    document.fonts?.ready.then(update);
+    return () => observer.disconnect();
+  }, [step, selectedSlug]);
 
   // Countdown for "Reenviar código".
   useEffect(() => {
@@ -200,7 +245,7 @@ export function AdesaoWizard({
       go(AGENCIA);
     } else if (step === AGENCIA) {
       if (!/^\d{1,6}$/.test(rnavt)) {
-        return setError("Escreva o número RNAVT da agência, só com algarismos.");
+        return setError("Indique o RNAVT da sua agência");
       }
       void run(async () => {
         const found = await procurarRnavt(rnavt);
@@ -247,9 +292,9 @@ export function AdesaoWizard({
     step === PLANO && isEnterprise
       ? "Pedir contacto comercial"
       : step === EMAIL
-        ? "Enviar código"
+        ? "Enviar"
         : step === PAGAMENTO
-          ? "Concluir subscrição"
+          ? "Concluir"
           : "Continuar";
 
   return (
@@ -338,7 +383,7 @@ export function AdesaoWizard({
                     return (
                       <label
                         key={option.slug}
-                        className={cx(styles.option, active && styles.optionActive)}
+                        className={cx(styles.option, styles.optionPlan, active && styles.optionActive)}
                       >
                         <input
                           type="radio"
@@ -353,12 +398,12 @@ export function AdesaoWizard({
                         />
                         <span className={styles.radio} aria-hidden="true" />
                         <span className={styles.optionBody}>
-                          <span className={styles.optionName}>
-                            {option.nome}
-                            {option.highlighted ? (
-                              <span className={cx(styles.badge, styles.badgeSoft)}>Mais escolhido</span>
-                            ) : null}
-                          </span>
+                          <span className={styles.optionName}>{option.nome}</span>
+                          {/* Its own grid item: a tab on the card's top border from
+                              600px, a line under the plan name on phones. */}
+                          {option.highlighted ? (
+                            <span className={cx(styles.badge, styles.badgeSoft)}>Mais escolhido</span>
+                          ) : null}
                           <span className={styles.optionText}>{option.descricao}</span>
                           <span
                             className={cx(styles.includesWrap, active && styles.includesOpen)}
@@ -421,7 +466,8 @@ export function AdesaoWizard({
                   </p>
                 </header>
                 <fieldset
-                  className={styles.options}
+                  ref={durationRef}
+                  className={cx(styles.options, styles.durationOptions)}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={describedBy}
                 >
@@ -432,7 +478,10 @@ export function AdesaoWizard({
                     const saving = poupanca(plano, key);
                     const active = duracao === key;
                     return (
-                      <label key={key} className={cx(styles.option, active && styles.optionActive)}>
+                      <label
+                        key={key}
+                        className={cx(styles.option, styles.optionDuration, active && styles.optionActive)}
+                      >
                         <input
                           type="radio"
                           name="duracao"
@@ -445,16 +494,18 @@ export function AdesaoWizard({
                         />
                         <span className={styles.radio} aria-hidden="true" />
                         <span className={styles.optionBody}>
-                          <span className={styles.optionName}>
+                          <span className={styles.optionName} data-duration-name="">
                             {DURACAO_LABELS[key]}
                             {saving > 0 ? (
-                              <span className={cx(styles.badge, styles.badgeSoft)}>Poupa {saving}%</span>
+                              <span className={cx(styles.badge, styles.badgeSoft)} data-saving="">
+                                Poupa {saving}%
+                              </span>
                             ) : null}
                           </span>
                           <span className={styles.optionText}>
                             {MESES[key] > 1
-                              ? `Equivale a ${formatPlanoPrice(Math.round(optionPrice / MESES[key]))} por mês`
-                              : "Pago mês a mês"}
+                              ? `${formatPlanoPrice(Math.round(optionPrice / MESES[key]))} /mês`
+                              : "Pago mensalmente"}
                           </span>
                         </span>
                         <span className={styles.optionPrice}>
@@ -500,7 +551,7 @@ export function AdesaoWizard({
                     aria-describedby={describedBy}
                     className={styles.inputNumber}
                   />
-                  <label htmlFor="rnavt">Número RNAVT</label>
+                  <label htmlFor="rnavt">RNAVT</label>
                   </div>
                   <FieldError id={errorId} message={error} />
                 </div>
@@ -543,9 +594,10 @@ export function AdesaoWizard({
                         />
                         <span className={styles.radio} aria-hidden="true" />
                         <span className={styles.optionBody}>
-                          <span className={styles.optionName}>{mascararEmail(option)}</span>
+                          <span className={styles.optionName}>
+                            <EmailText email={mascararEmail(option)} />
+                          </span>
                         </span>
-                        <LuMail className={styles.optionIcon} aria-hidden="true" />
                       </label>
                     );
                   })}

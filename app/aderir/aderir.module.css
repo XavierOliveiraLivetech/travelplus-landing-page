@@ -17,6 +17,7 @@
 }
 
 .header {
+  padding-top: env(safe-area-inset-top, 0px);
   border-bottom: 1px solid var(--linha);
   background: var(--branco);
 }

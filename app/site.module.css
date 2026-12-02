@@ -36,6 +36,8 @@
   right: 0;
   /* Above mobile menu backdrop so the toggle stays clickable */
   z-index: 60;
+  /* Fill the status-bar strip: the hero shows through, or the solid white */
+  padding-top: env(safe-area-inset-top, 0px);
   border-bottom: 1px solid transparent;
   background: transparent;
   transition:
@@ -62,7 +64,8 @@
   gap: 1rem;
   max-width: var(--max);
   margin-inline: auto;
-  padding: 0.75rem var(--space);
+  padding: 0.75rem max(var(--space), env(safe-area-inset-right, 0px)) 0.75rem
+    max(var(--space), env(safe-area-inset-left, 0px));
 }
 
 .logoLink {
@@ -482,7 +485,8 @@
    svh = height with the mobile browser bars visible, so the hero never
    jumps when the address bar collapses; vh is the fallback. */
 .heroBlock {
-  --hero-header: 5.5rem; /* fixed header height to clear (large logo on hero) */
+  /* fixed header height to clear (large logo on hero), plus the notch strip */
+  --hero-header: calc(5.5rem + env(safe-area-inset-top, 0px));
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -1616,7 +1620,7 @@
    tighten the hero rhythm so it still reads as one full screen */
 @media (max-height: 560px) and (orientation: landscape) {
   .heroBlock {
-    --hero-header: 3.75rem;
+    --hero-header: calc(3.75rem + env(safe-area-inset-top, 0px));
   }
 
   .heroLead {

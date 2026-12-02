@@ -1381,11 +1381,6 @@
   left: 40%;
 }
 
-.methodPick {
-  font-weight: 600;
-  color: var(--brand-blue);
-}
-
 /* Picked method row gets the shared "selected" wash */
 .methodPick::before {
   content: "";
@@ -1402,22 +1397,11 @@
 }
 
 .running .sceneActive .methodPick {
-  animation:
-    popIn 420ms var(--ease-out) var(--at) both,
-    methodRow 300ms var(--ease-out) 1450ms both;
+  animation: popIn 420ms var(--ease-out) var(--at) both;
 }
 
 .running .sceneActive .methodPick .radio {
   animation: radioOn 300ms var(--ease-out) 1450ms both;
-}
-
-@keyframes methodRow {
-  from {
-    color: var(--ink-soft);
-  }
-  to {
-    color: var(--brand-blue);
-  }
 }
 
 @keyframes methodWash {

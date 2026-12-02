@@ -30,6 +30,10 @@ function findActiveHref(): string | null {
 
 const HEADER_SOLID_OFFSET_PX = 72;
 
+/** Status/browser bar colours: the hero's tinted top edge, or the solid header */
+const THEME_ON_HERO = "#31205e";
+const THEME_SOLID = "#ffffff";
+
 export function SiteHeader() {
   const menuId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -87,6 +91,22 @@ export function SiteHeader() {
 
   // While the menu is open the header melts into the dark scrim
   const solid = !overHero && !menuOpen;
+
+  // Tint the phone's status bar so the strip above the header continues the
+  // hero (or the white header) instead of showing a plain band.
+  useEffect(() => {
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.content = solid ? THEME_SOLID : THEME_ON_HERO;
+    // Leaving the page: back to the default other pages expect
+    return () => {
+      if (meta) meta.content = THEME_SOLID;
+    };
+  }, [solid]);
 
   function closeMenu() {
     setMenuOpen(false);

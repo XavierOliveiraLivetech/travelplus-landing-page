@@ -146,7 +146,7 @@ export const PLANOS: Plano[] = [
   {
     slug: "enterprise",
     nome: "Enterprise",
-    descricao: "À medida - escala e acompanhamento dedicado.",
+    descricao: "À medida - acompanhamento personalizado.",
     requires_sales_contact: true,
     precos: { mensal: null, semestral: null, anual: null },
     feature_highlights: [

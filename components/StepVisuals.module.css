@@ -149,14 +149,16 @@
 
 .planHighlight {
   position: absolute;
-  inset: 0 0 auto;
+  /* Standard (2nd of 4 equal rows) is the only plan the demo ever selects.
+     Placed with insets, not translateY(100%): a transform lands the box on a
+     fractional device pixel on phones and the composited layer clipped the
+     bottom edge of the outline. */
+  inset: 25% 0 50%;
   z-index: 0;
-  height: 25%;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-selected-line);
   border-radius: var(--ui-radius-ctl);
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--ui-selected-line);
-  /* Standard is the only plan the demo ever selects */
-  transform: translateY(100%);
 }
 
 .planCheck {
@@ -254,12 +256,12 @@
   0%,
   47% {
     opacity: 0;
-    transform: translateY(100%) scale(0.97);
+    transform: scale(0.97);
   }
   53%,
   100% {
     opacity: 1;
-    transform: translateY(100%) scale(1);
+    transform: none;
   }
 }
 
@@ -1237,10 +1239,6 @@
   .urlText {
     opacity: 1;
     clip-path: none;
-  }
-
-  .planHighlight {
-    transform: translateY(100%);
   }
 
   .toggle {

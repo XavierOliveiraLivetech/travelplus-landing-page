@@ -48,15 +48,15 @@
 .globeWrap::before {
   content: "";
   position: absolute;
-  inset: 2%;
+  inset: 6%;
   border-radius: 50%;
   background: radial-gradient(
     circle at 60% 60%,
-    color-mix(in srgb, var(--brand-orange) 45%, transparent),
-    color-mix(in srgb, var(--brand-blue) 24%, transparent) 55%,
+    color-mix(in srgb, var(--brand-orange) 32%, transparent),
+    color-mix(in srgb, var(--brand-blue) 16%, transparent) 55%,
     transparent 72%
   );
-  filter: blur(28px);
+  filter: blur(24px);
   /* Decorative halo: never catches clicks meant for the globe or the page */
   pointer-events: none;
 }
