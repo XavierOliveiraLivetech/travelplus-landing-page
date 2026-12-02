@@ -1,5 +1,6 @@
 import { FeaturesDial } from "@/components/FeaturesDial";
 import { GrowBand } from "@/components/GrowBand";
+import { HeroPhoto } from "@/components/HeroPhoto";
 import { PlatformFlow } from "@/components/PlatformFlow";
 import { PricingSection } from "@/components/PricingSection";
 import { ReturnSectionTracker } from "@/components/ReturnSectionTracker";
@@ -27,14 +28,7 @@ export function SiteContent() {
         <section id="inicio" className={styles.heroBlock} aria-labelledby="hero-title">
           <div className={styles.hero}>
             <div className={styles.heroMedia} aria-hidden="true">
-              <Image
-                src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=2000&q=80"
-                alt=""
-                fill
-                priority
-                className={styles.heroPhoto}
-                sizes="100vw"
-              />
+              <HeroPhoto className={styles.heroPhoto} />
               <div className={styles.heroTint} />
             </div>
 

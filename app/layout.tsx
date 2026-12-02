@@ -6,7 +6,7 @@ import { InPageLinks } from "@/components/InPageLinks";
 
 // Geist (same file as the Coming Soon page), self-hosted as a variable font.
 const geist = localFont({
-  src: "./fonts/Geist-VariableFont_wght.ttf",
+  src: "./fonts/Geist-VariableFont_wght.woff2",
   variable: "--font-geist",
   weight: "100 900",
   display: "swap",

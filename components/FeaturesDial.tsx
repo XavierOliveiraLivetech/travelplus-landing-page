@@ -99,6 +99,21 @@ export function FeaturesDial() {
   // (scrolled into view).
   const globeOnScreen = useSectionActive(globeRef, 0.1);
   const idle = paused || !globeOnScreen;
+  // three.js is heavy: fetch it only once the globe is about a screen away,
+  // so it stays out of the first load but is ready before it is seen.
+  const [globeNear, setGlobeNear] = useState(false);
+  useEffect(() => {
+    const el = globeRef.current;
+    if (!el || globeNear) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setGlobeNear(true);
+      },
+      { rootMargin: "100% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [globeNear]);
 
   /* ——— Globe: meridians spinning while the 3D plane laps the sphere ———
    * Reduced motion: globe and plane stay still. Otherwise a click on the
@@ -153,7 +168,7 @@ export function FeaturesDial() {
             {reduced ? (
               <div className={styles.globeStage}>
                 <Globe />
-                <GlobeFlight reduced paused={false} />
+                {globeNear && <GlobeFlight reduced paused={false} />}
               </div>
             ) : (
               <button
@@ -169,7 +184,7 @@ export function FeaturesDial() {
                 onClick={() => setPaused((p) => !p)}
               >
                 <Globe />
-                <GlobeFlight reduced={false} paused={idle} />
+                {globeNear && <GlobeFlight reduced={false} paused={idle} />}
                 {/* Visible cue that the looping motion can be stopped */}
                 <span
                   className={`${motionStyles.badge} ${styles.globeControl}`}
