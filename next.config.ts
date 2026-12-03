@@ -9,6 +9,8 @@ const isStaticExport = process.env.GITHUB_PAGES === "true";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const nextConfig: NextConfig = {
+  // Dev only: lets a phone on the LAN load the dev server by IP for testing.
+  allowedDevOrigins: ["192.168.2.110", "100.81.61.120"],
   ...(isStaticExport
     ? { output: "export", trailingSlash: true, basePath }
     : { output: "standalone" }),
