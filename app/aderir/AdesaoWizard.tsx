@@ -640,8 +640,11 @@ export function AdesaoWizard({
                     Escolha o email da conta
                   </h2>
                   <p className={styles.slideLead}>
-                    Encontrámos <strong>{agencia.nome}</strong>. Enviamos o código de
-                    verificação para o email que escolher.
+                    {agencia.emails.length === 0
+                      ? "Não encontramos nenhum e-mail associado ao seu RNAVT."
+                      : agencia.emails.length === 1
+                        ? "Encontramos 1 e-mail associado ao seu RNAVT."
+                        : `Encontramos ${agencia.emails.length} e-mails associados ao seu RNAVT. Escolha o e-mail para o qual deve ser enviado o código de verificação.`}
                   </p>
                 </header>
                 <fieldset
