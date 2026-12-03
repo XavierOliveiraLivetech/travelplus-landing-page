@@ -18,7 +18,6 @@ import {
   enviarCodigo,
   METODOS_PAGAMENTO,
   procurarRnavt,
-  registarPedido,
   type AgenciaRnavt,
   type MetodoPagamento,
   type Pagamento,
@@ -339,16 +338,12 @@ export function AdesaoWizard({
         return setError("Indique o número de telemóvel associado ao MB WAY.");
       }
       void run(async () => {
-        // Primeiro fica registado na adesão (lead) o que a agência escolheu; depois o pagamento.
-        await registarPedido({ plano: plano.slug, duracao, metodo });
+        // O TravelPlus regista o pedido na adesão e pede o pagamento (o valor é o do plano lá).
         const criado = await criarPagamento({
-          rnavt,
-          email,
           plano: plano.slug,
           duracao,
           metodo,
           telemovel: metodo === "mbway" ? telemovel : undefined,
-          valor: price,
         });
         setPagamento(criado);
         // Multibanco: mostra já a referência. MB WAY: fica neste passo à espera da app.
@@ -902,8 +897,8 @@ export function AdesaoWizard({
                   Subscrição concluída
                 </h2>
                 <p className={styles.slideLead}>
-                  Vamos enviar um email para <strong>{email}</strong> com um link
-                  para definir o nome de utilizador e a palavra-passe da conta.
+                  Enviámos um convite para <strong>{email}</strong>. Abra o link do email para
+                  escolher o email do administrador e entrar no TravelPlus.
                 </p>
                 <dl className={styles.recap}>
                   <div>

@@ -7,15 +7,30 @@
  * (guardado só nesta aba). Endereço: NEXT_PUBLIC_TRAVELPLUS_API_URL (por
  * omissão https://app.travelplus.pt).
  *
- * Pagamento: API do próprio site (app/api/pagamentos), que usa o ifthenpay.
- * Na versão estática (sem servidor) o pagamento é simulado.
+ * Pagamento: também pela API do TravelPlus (/api/adesao/pagamento), na conta
+ * IfthenPay da TravelPlus. Pago → o TravelPlus cria a agência e envia o convite
+ * para o email validado. O site fica estático: não guarda chaves nem pagamentos.
  */
 
 import type { DuracaoSubscricao } from "@/lib/site-data";
-import type { PagamentoPublico } from "@/lib/pagamentos/servico";
 
 export type MetodoPagamento = "mbway" | "multibanco";
-export type Pagamento = PagamentoPublico;
+
+export type EstadoPagamento = "pendente" | "pago" | "recusado" | "expirado";
+
+export type Pagamento = {
+  orderId: string;
+  metodo: MetodoPagamento;
+  estado: EstadoPagamento;
+  valor: number;
+  multibanco?: { entidade: string; referencia: string; validade: string | null };
+  /** MB WAY: até quando o cliente pode aceitar na app (ISO). */
+  expiraEm?: string;
+  /** MB WAY: telemóvel mascarado ("••• ••• 678"). */
+  telemovel?: string;
+  /** Recusado / expirado: porquê. */
+  motivo?: string;
+};
 
 export const METODOS_PAGAMENTO: {
   id: MetodoPagamento;
@@ -25,9 +40,6 @@ export const METODOS_PAGAMENTO: {
   { id: "mbway", label: "MB WAY", descricao: "Efetue o pagamento na app do MB WAY no seu telemóvel." },
   { id: "multibanco", label: "Referência Multibanco", descricao: "Efetue o pagamento no multibanco ou no homebanking." },
 ];
-
-const API_BASE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/pagamentos`;
-const DEMO = process.env.NEXT_PUBLIC_PAGAMENTOS_DEMO === "true";
 
 export type EmailRnavt = {
   id: number;
@@ -42,8 +54,6 @@ export type AgenciaRnavt = {
 };
 
 export class AdesaoError extends Error {}
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ---------- Validação da agência: API do TravelPlus (/api/adesao) ----------
 
@@ -126,79 +136,21 @@ export async function confirmarCodigo(codigo: string): Promise<void> {
   await api("codigo/confirmar", { token: lerToken(), codigo });
 }
 
-/** Regista na adesão (lead) o plano, a duração e o método escolhidos, antes de pedir o pagamento. */
-export async function registarPedido(dados: {
-  plano: string;
-  duracao: string;
-  metodo: MetodoPagamento;
-}): Promise<void> {
-  await api("pedido", { token: lerToken(), ...dados });
-}
-
-// ---------- Pagamento: API do próprio site (ifthenpay) ----------
-
-async function lerResposta(resposta: Response): Promise<Pagamento> {
-  const corpo = (await resposta.json().catch(() => null)) as (Pagamento & { erro?: string }) | null;
-  if (!resposta.ok || !corpo) {
-    throw new AdesaoError(corpo?.erro ?? "Não foi possível falar com o servidor de pagamentos.");
-  }
-  return corpo;
-}
-
-/** Pede o pagamento: devolve a referência Multibanco ou o pedido MB WAY pendente. */
+/**
+ * Pede o pagamento ao TravelPlus, que regista o pedido na adesão e usa a conta IfthenPay da
+ * TravelPlus: devolve a referência Multibanco ou o pedido MB WAY pendente. O valor é o do plano no
+ * backend (não vai do browser).
+ */
 export async function criarPagamento(dados: {
-  rnavt: string;
-  email: string;
   plano: string;
   duracao: DuracaoSubscricao;
   metodo: MetodoPagamento;
   telemovel?: string;
-  valor: number;
 }): Promise<Pagamento> {
-  if (DEMO) return demoCriar(dados.metodo, dados.valor);
-  const { valor: _valor, ...pedido } = dados; // o servidor calcula o valor sozinho
-  void _valor;
-  const resposta = await fetch(API_BASE, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(pedido),
-  });
-  return lerResposta(resposta);
+  return api<Pagamento>("pagamento", { token: lerToken(), ...dados });
 }
 
-/** Pergunta se o pagamento já entrou. */
+/** Pergunta se o pagamento já entrou (no MB WAY o backend pergunta também à IfthenPay). */
 export async function consultarPagamento(orderId: string): Promise<Pagamento> {
-  if (DEMO) return demoConsultar(orderId);
-  const resposta = await fetch(`${API_BASE}/${encodeURIComponent(orderId)}`, { cache: "no-store" });
-  return lerResposta(resposta);
-}
-
-// ---------- Versão estática (sem servidor): pagamento a fingir ----------
-
-const demo = new Map<string, { pagamento: Pagamento; criado: number }>();
-
-async function demoCriar(metodo: MetodoPagamento, valor: number): Promise<Pagamento> {
-  await wait(900);
-  const orderId = `TPDEMO${Date.now().toString(36).toUpperCase()}`.slice(0, 15);
-  const pagamento: Pagamento =
-    metodo === "multibanco"
-      ? {
-          orderId,
-          metodo,
-          estado: "pendente",
-          valor,
-          multibanco: { entidade: "99999", referencia: "123456789", validade: null },
-        }
-      : { orderId, metodo, estado: "pendente", valor, expiraEm: new Date(Date.now() + 240_000).toISOString() };
-  demo.set(orderId, { pagamento, criado: Date.now() });
-  return pagamento;
-}
-
-async function demoConsultar(orderId: string): Promise<Pagamento> {
-  const item = demo.get(orderId);
-  if (!item) throw new AdesaoError("Pagamento não encontrado.");
-  if (item.pagamento.metodo === "mbway" && Date.now() - item.criado > 6000) {
-    item.pagamento = { ...item.pagamento, estado: "pago" };
-  }
-  return item.pagamento;
+  return api<Pagamento>("pagamento/estado", { token: lerToken(), pagamento: orderId });
 }
