@@ -6,7 +6,6 @@ import {
   LuArrowRight,
   LuCheck,
   LuCreditCard,
-  LuExternalLink,
   LuLandmark,
   LuLoaderCircle,
   LuMail,
@@ -15,12 +14,11 @@ import {
 } from "react-icons/lu";
 import {
   AdesaoError,
-  concluirSubscricao,
   confirmarCodigo,
   enviarCodigo,
-  mascararEmail,
   METODOS_PAGAMENTO,
   procurarRnavt,
+  registarPedido,
   type AgenciaRnavt,
   type MetodoPagamento,
 } from "@/lib/adesao";
@@ -29,7 +27,6 @@ import {
   DURACAO_LABELS,
   DURACAO_PERIOD_SUFFIX,
   formatPlanoPrice,
-  PLATFORM_URL,
   type DuracaoSubscricao,
   type Plano,
 } from "@/lib/site-data";
@@ -124,7 +121,7 @@ export function AdesaoWizard({
 
   const [rnavt, setRnavt] = useState("");
   const [agencia, setAgencia] = useState<AgenciaRnavt | null>(null);
-  const [email, setEmail] = useState("");
+  const [emailId, setEmailId] = useState<number | null>(null);
   const [codigo, setCodigo] = useState("");
   const [resendIn, setResendIn] = useState(0);
   const [resent, setResent] = useState(false);
@@ -138,6 +135,7 @@ export function AdesaoWizard({
   const isEnterprise = plano?.requires_sales_contact ?? false;
   const price = plano ? plano.precos[duracao] : null;
   const done = step === FIM;
+  const email = agencia?.emails.find((e) => e.id === emailId)?.email ?? "";
   const errorId = `adesao-erro-${step}`;
   const describedBy = error ? errorId : undefined;
 
@@ -205,13 +203,13 @@ export function AdesaoWizard({
       void run(async () => {
         const found = await procurarRnavt(rnavt);
         setAgencia(found);
-        if (!found.emails.includes(email)) setEmail("");
+        if (!found.emails.some((e) => e.id === emailId)) setEmailId(null);
         go(EMAIL);
       });
     } else if (step === EMAIL) {
-      if (!email) return setError("Escolha o email que fica associado à conta.");
+      if (emailId === null) return setError("Escolha o email que fica associado à conta.");
       void run(async () => {
-        await enviarCodigo(email);
+        await enviarCodigo(emailId);
         setCodigo("");
         setResent(false);
         setResendIn(RESEND_SECONDS);
@@ -222,22 +220,22 @@ export function AdesaoWizard({
         return setError("Escreva os 6 algarismos do código que enviámos por email.");
       }
       void run(async () => {
-        await confirmarCodigo(email, codigo);
+        await confirmarCodigo(codigo);
         go(PAGAMENTO);
       });
     } else if (step === PAGAMENTO) {
       if (!metodo || !plano) return setError("Escolha como quer pagar a subscrição.");
       void run(async () => {
-        await concluirSubscricao({ rnavt, email, plano: plano.slug, duracao, metodo });
+        await registarPedido({ plano: plano.slug, duracao, metodo });
         go(FIM);
       });
     }
   }
 
   function resend() {
-    if (busy || resendIn > 0) return;
+    if (busy || resendIn > 0 || emailId === null) return;
     void run(async () => {
-      await enviarCodigo(email);
+      await enviarCodigo(emailId);
       setResent(true);
       setResendIn(RESEND_SECONDS);
     });
@@ -249,7 +247,7 @@ export function AdesaoWizard({
       : step === EMAIL
         ? "Enviar código"
         : step === PAGAMENTO
-          ? "Concluir subscrição"
+          ? "Enviar pedido"
           : "Continuar";
 
   return (
@@ -525,25 +523,25 @@ export function AdesaoWizard({
                 >
                   <legend className={styles.visuallyHidden}>Email da conta</legend>
                   {agencia.emails.map((option) => {
-                    const active = email === option;
+                    const active = emailId === option.id;
                     return (
                       <label
-                        key={option}
+                        key={option.id}
                         className={cx(styles.option, styles.optionCompact, active && styles.optionActive)}
                       >
                         <input
                           type="radio"
                           name="email"
-                          value={option}
+                          value={option.id}
                           checked={active}
                           onChange={() => {
-                            setEmail(option);
+                            setEmailId(option.id);
                             setError(null);
                           }}
                         />
                         <span className={styles.radio} aria-hidden="true" />
                         <span className={styles.optionBody}>
-                          <span className={styles.optionName}>{mascararEmail(option)}</span>
+                          <span className={styles.optionName}>{option.email}</span>
                         </span>
                         <LuMail className={styles.optionIcon} aria-hidden="true" />
                       </label>
@@ -561,7 +559,7 @@ export function AdesaoWizard({
                     Confirme o email
                   </h2>
                   <p className={styles.slideLead}>
-                    Enviámos um código de 6 algarismos para <strong>{mascararEmail(email)}</strong>.
+                    Enviámos um código de 6 algarismos para <strong>{email}</strong>.
                   </p>
                 </header>
                 <div className={styles.field}>
@@ -673,11 +671,11 @@ export function AdesaoWizard({
                   <LuCheck />
                 </span>
                 <h2 ref={headingRef} tabIndex={-1} className={styles.doneTitle}>
-                  Subscrição concluída
+                  Pedido recebido
                 </h2>
                 <p className={styles.slideLead}>
-                  Vamos enviar um email para <strong>{mascararEmail(email)}</strong> com um link
-                  para definir o nome de utilizador e a palavra-passe da conta.
+                  O email <strong>{email}</strong> está confirmado. A equipa TravelPlus vai contactá-lo
+                  para concluir o pagamento e enviar o acesso à plataforma.
                 </p>
                 <dl className={styles.recap}>
                   <div>
@@ -699,16 +697,6 @@ export function AdesaoWizard({
                     <dd>{rnavt}</dd>
                   </div>
                 </dl>
-                <a
-                  href={PLATFORM_URL}
-                  className={styles.primary}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Entrar na plataforma
-                  <LuExternalLink aria-hidden="true" />
-                  <span className={styles.visuallyHidden}> (abre num novo separador)</span>
-                </a>
               </div>
             ) : null}
           </div>

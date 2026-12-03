@@ -1,11 +1,9 @@
 /**
- * Serviço da adesão em passos (RNAVT → email → código → pagamento).
+ * Serviço da adesão em passos (RNAVT → email → código → pedido), pela API do TravelPlus
+ * (/api/adesao). Os emails só chegam mascarados: escolhe-se um pelo id. A API devolve um
+ * token que identifica a adesão nos passos seguintes (guardado só nesta aba).
  *
- * O site é exportado estaticamente e ainda não tem backend, por isso estas
- * funções simulam a API com um pequeno atraso. Para ligar ao backend real,
- * substituir o corpo de cada função por um `fetch` ao endpoint
- * correspondente — a assinatura (Promise + erros com mensagem para o
- * utilizador) mantém-se e o formulário não precisa de mudar.
+ * Endereço da API: NEXT_PUBLIC_TRAVELPLUS_API_URL (por omissão https://app.travelplus.pt).
  */
 
 export type MetodoPagamento = "cartao" | "mbway" | "multibanco" | "debito_direto";
@@ -21,61 +19,98 @@ export const METODOS_PAGAMENTO: {
   { id: "debito_direto", label: "Débito direto (SEPA)", descricao: "Cobrança automática em cada renovação." },
 ];
 
+export type EmailRnavt = {
+  id: number;
+  /** Já mascarado pela API ("ge•••@agencia.pt"). */
+  email: string;
+};
+
 export type AgenciaRnavt = {
   rnavt: string;
   nome: string;
-  emails: string[];
+  emails: EmailRnavt[];
 };
 
 export class AdesaoError extends Error {}
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const API_URL = (process.env.NEXT_PUBLIC_TRAVELPLUS_API_URL || "https://app.travelplus.pt").replace(/\/+$/, "");
+const TOKEN_KEY = "travelplus-adesao-token";
 
-/** Procura a agência no Registo Nacional e devolve os emails registados. */
-export async function procurarRnavt(rnavt: string): Promise<AgenciaRnavt> {
-  await wait(700);
-  if (/^0+$/.test(rnavt)) {
-    throw new AdesaoError("Não encontrámos nenhuma agência com este RNAVT.");
+let tokenEmMemoria: string | null = null;
+
+function guardarToken(token: string) {
+  tokenEmMemoria = token;
+  try {
+    window.sessionStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    // Sem sessionStorage (navegação privada): fica só em memória.
   }
-  const dominio = `agencia${rnavt}.pt`;
-  return {
-    rnavt,
-    nome: `Agência de Viagens RNAVT ${rnavt}`,
-    emails: [`geral@${dominio}`, `reservas@${dominio}`, `direcao@${dominio}`],
-  };
 }
 
-/** Envia um código de 6 dígitos para o email escolhido. */
-export async function enviarCodigo(email: string): Promise<void> {
-  void email;
-  await wait(600);
+function lerToken(): string {
+  if (tokenEmMemoria) return tokenEmMemoria;
+  try {
+    tokenEmMemoria = window.sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    tokenEmMemoria = null;
+  }
+  return tokenEmMemoria ?? "";
+}
+
+async function api<T>(caminho: string, dados: Record<string, unknown>): Promise<T> {
+  let resposta: Response;
+  try {
+    resposta = await fetch(`${API_URL}/api/adesao/${caminho}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(dados),
+    });
+  } catch {
+    throw new AdesaoError("Não foi possível contactar o TravelPlus. Verifique a ligação e tente outra vez.");
+  }
+
+  const json = (await resposta.json().catch(() => null)) as (T & { message?: string }) | null;
+  if (!resposta.ok || json === null) {
+    throw new AdesaoError(
+      json?.message ??
+        (resposta.status === 429
+          ? "Demasiados pedidos seguidos. Aguarde um pouco e tente outra vez."
+          : "Não foi possível continuar. Tente daqui a pouco ou fale connosco."),
+    );
+  }
+  return json;
+}
+
+/** Procura a agência no Registo Nacional e devolve os emails registados (mascarados). */
+export async function procurarRnavt(rnavt: string): Promise<AgenciaRnavt> {
+  const r = await api<{ token: string; rnavt: string; nome: string; emails: EmailRnavt[] }>("rnavt", { rnavt });
+  guardarToken(r.token);
+  if (r.emails.length === 0) {
+    throw new AdesaoError(
+      "Não há nenhum email registado para esta agência no Registo Nacional. Fale connosco para concluir a adesão.",
+    );
+  }
+  return { rnavt: r.rnavt, nome: r.nome, emails: r.emails };
+}
+
+/** Envia um código de 6 dígitos para o email escolhido (pelo id). */
+export async function enviarCodigo(emailId: number): Promise<void> {
+  await api("codigo", { token: lerToken(), email: emailId });
 }
 
 /** Confirma o código recebido por email. */
-export async function confirmarCodigo(email: string, codigo: string): Promise<void> {
-  void email;
-  await wait(600);
-  if (codigo === "000000") {
-    throw new AdesaoError("O código não é válido. Confirme o email ou peça um novo código.");
-  }
+export async function confirmarCodigo(codigo: string): Promise<void> {
+  await api("codigo/confirmar", { token: lerToken(), codigo });
 }
 
-/** Cria a subscrição com o plano, duração e método de pagamento. */
-export async function concluirSubscricao(dados: {
-  rnavt: string;
-  email: string;
+/**
+ * Regista o plano, a duração e o método escolhidos. O pagamento online ainda não existe:
+ * a equipa TravelPlus contacta a agência para o concluir.
+ */
+export async function registarPedido(dados: {
   plano: string;
   duracao: string;
   metodo: MetodoPagamento;
 }): Promise<void> {
-  void dados;
-  await wait(900);
-}
-
-/** "geral@agencia.pt" → "ge•••@agencia.pt" (o email só é mostrado em parte). */
-export function mascararEmail(email: string): string {
-  const [local, dominio] = email.split("@");
-  if (!dominio) return email;
-  const visivel = local.slice(0, Math.min(2, local.length));
-  return `${visivel}${"•".repeat(Math.max(3, local.length - visivel.length))}@${dominio}`;
+  await api("pedido", { token: lerToken(), ...dados });
 }
