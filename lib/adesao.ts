@@ -1,10 +1,14 @@
 /**
  * Serviço da adesão em passos (RNAVT → email → código → pagamento).
  *
- * RNAVT, email e código ainda são simulados (sem backend). O pagamento já
- * fala com a API do próprio site (app/api/pagamentos), que por sua vez usa
- * o ifthenpay. Na versão estática (GitHub Pages) não há servidor, por isso
- * o pagamento também é simulado aí.
+ * Validação da agência (RNAVT, email e código) e registo do pedido: API do
+ * TravelPlus (/api/adesao). Os emails só chegam mascarados: escolhe-se um pelo
+ * id. A API devolve um token que identifica a adesão nos passos seguintes
+ * (guardado só nesta aba). Endereço: NEXT_PUBLIC_TRAVELPLUS_API_URL (por
+ * omissão https://app.travelplus.pt).
+ *
+ * Pagamento: API do próprio site (app/api/pagamentos), que usa o ifthenpay.
+ * Na versão estática (sem servidor) o pagamento é simulado.
  */
 
 import type { DuracaoSubscricao } from "@/lib/site-data";
@@ -25,44 +29,104 @@ export const METODOS_PAGAMENTO: {
 const API_BASE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/pagamentos`;
 const DEMO = process.env.NEXT_PUBLIC_PAGAMENTOS_DEMO === "true";
 
+export type EmailRnavt = {
+  id: number;
+  /** Já mascarado pela API ("ge•••@agencia.pt"). */
+  email: string;
+};
+
 export type AgenciaRnavt = {
   rnavt: string;
   nome: string;
-  emails: string[];
+  emails: EmailRnavt[];
 };
 
 export class AdesaoError extends Error {}
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Procura a agência no Registo Nacional e devolve os emails registados. */
-export async function procurarRnavt(rnavt: string): Promise<AgenciaRnavt> {
-  await wait(700);
-  if (/^0+$/.test(rnavt)) {
-    throw new AdesaoError("Não encontrámos nenhuma agência com este RNAVT.");
+// ---------- Validação da agência: API do TravelPlus (/api/adesao) ----------
+
+const API_URL = (process.env.NEXT_PUBLIC_TRAVELPLUS_API_URL || "https://app.travelplus.pt").replace(/\/+$/, "");
+const TOKEN_KEY = "travelplus-adesao-token";
+
+let tokenEmMemoria: string | null = null;
+
+function guardarToken(token: string) {
+  tokenEmMemoria = token;
+  try {
+    window.sessionStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    // Sem sessionStorage (navegação privada): fica só em memória.
   }
-  const dominio = `agencia${rnavt}.pt`;
-  return {
-    rnavt,
-    nome: `Agência de Viagens RNAVT ${rnavt}`,
-    emails: [`geral@${dominio}`, `reservas@${dominio}`, `direcao@${dominio}`],
-  };
 }
 
-/** Envia um código de 6 dígitos para o email escolhido. */
-export async function enviarCodigo(email: string): Promise<void> {
-  void email;
-  await wait(600);
+function lerToken(): string {
+  if (tokenEmMemoria) return tokenEmMemoria;
+  try {
+    tokenEmMemoria = window.sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    tokenEmMemoria = null;
+  }
+  return tokenEmMemoria ?? "";
+}
+
+async function api<T>(caminho: string, dados: Record<string, unknown>): Promise<T> {
+  let resposta: Response;
+  try {
+    resposta = await fetch(`${API_URL}/api/adesao/${caminho}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(dados),
+    });
+  } catch {
+    throw new AdesaoError("Não foi possível contactar o TravelPlus. Verifique a ligação e tente outra vez.");
+  }
+
+  const json = (await resposta.json().catch(() => null)) as (T & { message?: string }) | null;
+  if (!resposta.ok || json === null) {
+    throw new AdesaoError(
+      json?.message ??
+        (resposta.status === 429
+          ? "Demasiados pedidos seguidos. Aguarde um pouco e tente outra vez."
+          : "Não foi possível continuar. Tente daqui a pouco ou fale connosco."),
+    );
+  }
+  return json;
+}
+
+/** Procura a agência no Registo Nacional e devolve os emails registados (mascarados). */
+export async function procurarRnavt(rnavt: string): Promise<AgenciaRnavt> {
+  const r = await api<{ token: string; rnavt: string; nome: string; emails: EmailRnavt[] }>("rnavt", { rnavt });
+  guardarToken(r.token);
+  if (r.emails.length === 0) {
+    throw new AdesaoError(
+      "Não há nenhum email registado para esta agência no Registo Nacional. Fale connosco para concluir a adesão.",
+    );
+  }
+  return { rnavt: r.rnavt, nome: r.nome, emails: r.emails };
+}
+
+/** Envia um código de 6 dígitos para o email escolhido (pelo id). */
+export async function enviarCodigo(emailId: number): Promise<void> {
+  await api("codigo", { token: lerToken(), email: emailId });
 }
 
 /** Confirma o código recebido por email. */
-export async function confirmarCodigo(email: string, codigo: string): Promise<void> {
-  void email;
-  await wait(600);
-  if (codigo === "000000") {
-    throw new AdesaoError("O código não é válido. Confirme o email ou peça um novo código.");
-  }
+export async function confirmarCodigo(codigo: string): Promise<void> {
+  await api("codigo/confirmar", { token: lerToken(), codigo });
 }
+
+/** Regista na adesão (lead) o plano, a duração e o método escolhidos, antes de pedir o pagamento. */
+export async function registarPedido(dados: {
+  plano: string;
+  duracao: string;
+  metodo: MetodoPagamento;
+}): Promise<void> {
+  await api("pedido", { token: lerToken(), ...dados });
+}
+
+// ---------- Pagamento: API do próprio site (ifthenpay) ----------
 
 async function lerResposta(resposta: Response): Promise<Pagamento> {
   const corpo = (await resposta.json().catch(() => null)) as (Pagamento & { erro?: string }) | null;
@@ -128,12 +192,4 @@ async function demoConsultar(orderId: string): Promise<Pagamento> {
     item.pagamento = { ...item.pagamento, estado: "pago" };
   }
   return item.pagamento;
-}
-
-/** "geral@agencia.pt" → "ge•••@agencia.pt" (o email só é mostrado em parte). */
-export function mascararEmail(email: string): string {
-  const [local, dominio] = email.split("@");
-  if (!dominio) return email;
-  const visivel = local.slice(0, Math.min(2, local.length));
-  return `${visivel}${"•".repeat(Math.max(3, local.length - visivel.length))}@${dominio}`;
 }
