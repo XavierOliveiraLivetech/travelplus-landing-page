@@ -85,14 +85,23 @@ async function api<T>(caminho: string, dados: Record<string, unknown>): Promise<
 
   const json = (await resposta.json().catch(() => null)) as (T & { message?: string }) | null;
   if (!resposta.ok || json === null) {
-    throw new AdesaoError(
-      json?.message ??
-        (resposta.status === 429
-          ? "Demasiados pedidos seguidos. Aguarde um pouco e tente outra vez."
-          : "Não foi possível continuar. Tente daqui a pouco ou fale connosco."),
-    );
+    // O limite de pedidos do Laravel responde «Too Many Attempts.» em inglês: traduz e diz quanto esperar.
+    if (resposta.status === 429 && (!json?.message || /too many attempts/i.test(json.message))) {
+      throw new AdesaoError(mensagemLimite(resposta.headers.get("Retry-After")));
+    }
+    throw new AdesaoError(json?.message ?? "Não foi possível continuar. Tente daqui a pouco ou fale connosco.");
   }
   return json;
+}
+
+/** "Retry-After: 312" → "… Tente outra vez daqui a 6 minutos." */
+function mensagemLimite(retryAfter: string | null): string {
+  const segundos = Number(retryAfter);
+  const base = "Foram feitos demasiados pedidos seguidos.";
+  if (!Number.isFinite(segundos) || segundos <= 0) return `${base} Aguarde um pouco e tente outra vez.`;
+  if (segundos < 60) return `${base} Tente outra vez daqui a ${Math.ceil(segundos)} segundos.`;
+  const minutos = Math.ceil(segundos / 60);
+  return `${base} Tente outra vez daqui a ${minutos} ${minutos === 1 ? "minuto" : "minutos"}.`;
 }
 
 /** Procura a agência no Registo Nacional e devolve os emails registados (mascarados). */
