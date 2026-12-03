@@ -5,23 +5,23 @@ import type { IconType } from "react-icons";
 import {
   LuArrowRight,
   LuCheck,
-  LuCreditCard,
   LuExternalLink,
-  LuLandmark,
   LuLoaderCircle,
   LuReceipt,
   LuSmartphone,
 } from "react-icons/lu";
 import {
   AdesaoError,
-  concluirSubscricao,
   confirmarCodigo,
+  consultarPagamento,
+  criarPagamento,
   enviarCodigo,
   mascararEmail,
   METODOS_PAGAMENTO,
   procurarRnavt,
   type AgenciaRnavt,
   type MetodoPagamento,
+  type Pagamento,
 } from "@/lib/adesao";
 import { cx } from "@/lib/cx";
 import {
@@ -54,11 +54,17 @@ const RESEND_SECONDS = 30;
 const MESES: Record<DuracaoSubscricao, number> = { mensal: 1, semestral: 6, anual: 12 };
 
 const METODO_ICONS: Record<MetodoPagamento, IconType> = {
-  cartao: LuCreditCard,
   mbway: LuSmartphone,
   multibanco: LuReceipt,
-  debito_direto: LuLandmark,
 };
+/** De quantos em quantos ms perguntamos ao servidor se o pagamento já entrou. */
+const POLL_MBWAY_MS = 3000;
+const POLL_MULTIBANCO_MS = 15000;
+
+/** "123456789" → "123 456 789" (referências e telemóveis em grupos de 3). */
+function grupos3(numero: string) {
+  return numero.replace(/(\d{3})(?=\d)/g, "$1 ");
+}
 
 type AdesaoWizardProps = {
   planos: Plano[];
@@ -141,6 +147,9 @@ export function AdesaoWizard({
   const [resendIn, setResendIn] = useState(0);
   const [resent, setResent] = useState(false);
   const [metodo, setMetodo] = useState<MetodoPagamento | null>(null);
+  const [telemovel, setTelemovel] = useState("");
+  const [pagamento, setPagamento] = useState<Pagamento | null>(null);
+  const [segundosMbway, setSegundosMbway] = useState(0);
 
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const slideRef = useRef<HTMLDivElement | null>(null);
@@ -151,6 +160,8 @@ export function AdesaoWizard({
   const isEnterprise = plano?.requires_sales_contact ?? false;
   const price = plano ? plano.precos[duracao] : null;
   const done = step === FIM;
+  const aguardaMbway = step === PAGAMENTO && pagamento?.metodo === "mbway" && pagamento.estado === "pendente";
+  const pago = pagamento?.estado === "pago";
   const errorId = `adesao-erro-${step}`;
   const describedBy = error ? errorId : undefined;
 
@@ -206,6 +217,56 @@ export function AdesaoWizard({
     document.fonts?.ready.then(update);
     return () => observer.disconnect();
   }, [step, selectedSlug]);
+
+  // Pagamento pendente: perguntar ao servidor, de tempos a tempos, se já entrou.
+  // MB WAY no passo de pagamento (o cliente tem 4 minutos para aceitar na app);
+  // Multibanco no ecrã final (a página muda sozinha quando o callback chegar).
+  const orderId = pagamento?.orderId;
+  const pendente = pagamento?.estado === "pendente";
+  const metodoPendente = pagamento?.metodo;
+  useEffect(() => {
+    if (!orderId || !pendente) return;
+    const aEsperarMbway = metodoPendente === "mbway" && step === PAGAMENTO;
+    const aEsperarMb = metodoPendente === "multibanco" && step === FIM;
+    if (!aEsperarMbway && !aEsperarMb) return;
+
+    let ativo = true;
+    const id = window.setInterval(async () => {
+      try {
+        const atual = await consultarPagamento(orderId);
+        if (!ativo || atual.estado === "pendente") return;
+        setPagamento(atual);
+        if (atual.metodo !== "mbway") return;
+        if (atual.estado === "pago") {
+          setDirection("forward");
+          setStep(FIM);
+        } else {
+          setError(
+            atual.estado === "recusado"
+              ? "O pagamento MB WAY foi recusado. Tente outra vez ou escolha Multibanco."
+              : "O pedido MB WAY expirou. Tente outra vez ou escolha Multibanco.",
+          );
+        }
+      } catch {
+        // Falha de rede pontual: tenta outra vez no próximo intervalo.
+      }
+    }, aEsperarMbway ? POLL_MBWAY_MS : POLL_MULTIBANCO_MS);
+    return () => {
+      ativo = false;
+      window.clearInterval(id);
+    };
+  }, [orderId, pendente, metodoPendente, step]);
+
+  // Contagem decrescente dos 4 minutos do MB WAY.
+  const expiraEm = aguardaMbway ? pagamento?.expiraEm : undefined;
+  useEffect(() => {
+    if (!expiraEm) return;
+    const atualizar = () =>
+      setSegundosMbway(Math.max(0, Math.round((Date.parse(expiraEm) - Date.now()) / 1000)));
+    atualizar();
+    const id = window.setInterval(atualizar, 1000);
+    return () => window.clearInterval(id);
+  }, [expiraEm]);
 
   // Countdown for "Reenviar código".
   useEffect(() => {
@@ -271,10 +332,24 @@ export function AdesaoWizard({
         go(PAGAMENTO);
       });
     } else if (step === PAGAMENTO) {
-      if (!metodo || !plano) return setError("Escolha como quer pagar a subscrição.");
+      if (aguardaMbway) return;
+      if (!metodo || !plano || price === null) return setError("Escolha como quer pagar a subscrição.");
+      if (metodo === "mbway" && !/^9\d{8}$/.test(telemovel)) {
+        return setError("Indique o número de telemóvel associado ao MB WAY.");
+      }
       void run(async () => {
-        await concluirSubscricao({ rnavt, email, plano: plano.slug, duracao, metodo });
-        go(FIM);
+        const criado = await criarPagamento({
+          rnavt,
+          email,
+          plano: plano.slug,
+          duracao,
+          metodo,
+          telemovel: metodo === "mbway" ? telemovel : undefined,
+          valor: price,
+        });
+        setPagamento(criado);
+        // Multibanco: mostra já a referência. MB WAY: fica neste passo à espera da app.
+        if (criado.metodo === "multibanco") go(FIM);
       });
     }
   }
@@ -294,7 +369,9 @@ export function AdesaoWizard({
       : step === EMAIL
         ? "Enviar"
         : step === PAGAMENTO
-          ? "Concluir"
+          ? price !== null
+            ? `Pagar ${formatPlanoPrice(price)}`
+            : "Pagar"
           : "Continuar";
 
   return (
@@ -317,7 +394,7 @@ export function AdesaoWizard({
               const isCurrent = i === step;
               const isDone = i < step || done;
               // Finished steps stay reachable until the subscription is done.
-              const canReturn = i < step && !done && !busy;
+              const canReturn = i < step && !done && !busy && !aguardaMbway;
               const content = (
                 <>
                   <span className={styles.stepDot} aria-hidden="true">
@@ -666,7 +743,38 @@ export function AdesaoWizard({
               </>
             ) : null}
 
-            {step === PAGAMENTO && plano ? (
+            {aguardaMbway && pagamento ? (
+              <div className={styles.doneSlide}>
+                <span className={cx(styles.doneIcon, styles.waitIcon)} aria-hidden="true">
+                  <LuSmartphone />
+                </span>
+                <h2 ref={headingRef} tabIndex={-1} className={styles.doneTitle}>
+                  Confirme na app MB WAY
+                </h2>
+                <p className={styles.slideLead}>
+                  Enviámos um pedido de <strong>{formatPlanoPrice(pagamento.valor)}</strong> para o
+                  número <strong>{grupos3(telemovel)}</strong>. Abra a app MB WAY e aceite o
+                  pagamento.
+                </p>
+                <p className={styles.notice} role="status">
+                  <LuLoaderCircle className={styles.spinner} aria-hidden="true" /> A aguardar
+                  confirmação · {Math.floor(segundosMbway / 60)}:
+                  {String(segundosMbway % 60).padStart(2, "0")}
+                </p>
+                <button
+                  type="button"
+                  className={styles.textButton}
+                  onClick={() => {
+                    setPagamento(null);
+                    setError(null);
+                  }}
+                >
+                  Cancelar e escolher outro método
+                </button>
+              </div>
+            ) : null}
+
+            {step === PAGAMENTO && plano && !aguardaMbway ? (
               <>
                 <header className={styles.slideHead}>
                   <h2 ref={headingRef} tabIndex={-1} className={styles.slideTitle}>
@@ -700,6 +808,7 @@ export function AdesaoWizard({
                           checked={active}
                           onChange={() => {
                             setMetodo(option.id);
+                            setPagamento(null);
                             setError(null);
                           }}
                         />
@@ -715,11 +824,73 @@ export function AdesaoWizard({
                     );
                   })}
                 </fieldset>
+                {metodo === "mbway" ? (
+                  <div className={cx(styles.field, styles.phoneField)}>
+                    <div className={styles.float}>
+                      <input
+                        id="telemovel"
+                        name="telemovel"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={9}
+                        autoComplete="tel-national"
+                        placeholder=" "
+                        value={telemovel}
+                        onChange={(e) => {
+                          setTelemovel(e.target.value.replace(/\D/g, ""));
+                          setError(null);
+                        }}
+                        aria-invalid={error ? true : undefined}
+                        aria-describedby={describedBy}
+                        className={styles.inputNumber}
+                      />
+                      <label htmlFor="telemovel">Telemóvel MB WAY</label>
+                    </div>
+                  </div>
+                ) : null}
                 <FieldError id={errorId} message={error} />
               </>
             ) : null}
 
-            {step === FIM && plano ? (
+            {step === FIM && plano && pagamento?.metodo === "multibanco" && !pago && pagamento.multibanco ? (
+              <div className={styles.doneSlide}>
+                <span className={cx(styles.doneIcon, styles.waitIcon)} aria-hidden="true">
+                  <LuReceipt />
+                </span>
+                <h2 ref={headingRef} tabIndex={-1} className={styles.doneTitle}>
+                  Efetue o pagamento
+                </h2>
+                <p className={styles.slideLead}>
+                Pague no multibanco ou no seu homebanking. Assim que o pagamento for efetuado, irá ser enviado um email para{" "}
+                <strong>{mascararEmail(email)}</strong> para criar o acesso à plataforma.
+                </p>
+                <dl className={styles.mbDados}>
+                  <div>
+                    <dt>Entidade</dt>
+                    <dd>{pagamento.multibanco.entidade}</dd>
+                  </div>
+                  <div>
+                    <dt>Referência</dt>
+                    <dd>{grupos3(pagamento.multibanco.referencia)}</dd>
+                  </div>
+                  {pagamento.multibanco.validade ? (
+                    <div>
+                      <dt>Pagar até</dt>
+                      <dd>{pagamento.multibanco.validade}</dd>
+                    </div>
+                  ) : null}
+                  <div>
+                    <dt>Valor</dt>
+                    <dd>{formatPlanoPrice(pagamento.valor)}</dd>
+                  </div>
+                </dl>
+                <p className={styles.notice} role="status">
+                  Esta página atualiza-se sozinha quando o pagamento entrar.
+                </p>
+              </div>
+            ) : null}
+
+            {step === FIM && plano && (pago || !pagamento) ? (
               <div className={styles.doneSlide}>
                 <span className={styles.doneIcon} aria-hidden="true">
                   <LuCheck />
@@ -765,7 +936,7 @@ export function AdesaoWizard({
             ) : null}
           </div>
 
-          {!done ? (
+          {!done && !aguardaMbway ? (
             <div className={styles.actions}>
               {step > PLANO ? (
                 <button

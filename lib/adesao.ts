@@ -1,25 +1,29 @@
 /**
  * Serviço da adesão em passos (RNAVT → email → código → pagamento).
  *
- * O site é exportado estaticamente e ainda não tem backend, por isso estas
- * funções simulam a API com um pequeno atraso. Para ligar ao backend real,
- * substituir o corpo de cada função por um `fetch` ao endpoint
- * correspondente — a assinatura (Promise + erros com mensagem para o
- * utilizador) mantém-se e o formulário não precisa de mudar.
+ * RNAVT, email e código ainda são simulados (sem backend). O pagamento já
+ * fala com a API do próprio site (app/api/pagamentos), que por sua vez usa
+ * o ifthenpay. Na versão estática (GitHub Pages) não há servidor, por isso
+ * o pagamento também é simulado aí.
  */
 
-export type MetodoPagamento = "cartao" | "mbway" | "multibanco" | "debito_direto";
+import type { DuracaoSubscricao } from "@/lib/site-data";
+import type { PagamentoPublico } from "@/lib/pagamentos/servico";
+
+export type MetodoPagamento = "mbway" | "multibanco";
+export type Pagamento = PagamentoPublico;
 
 export const METODOS_PAGAMENTO: {
   id: MetodoPagamento;
   label: string;
   descricao: string;
 }[] = [
-  { id: "cartao", label: "Cartão de crédito ou débito", descricao: "Visa, Mastercard e American Express." },
-  { id: "mbway", label: "MB WAY", descricao: "Confirmação imediata no telemóvel." },
-  { id: "multibanco", label: "Referência Multibanco", descricao: "Pagamento por referência em 72 horas." },
-  { id: "debito_direto", label: "Débito direto (SEPA)", descricao: "Cobrança automática em cada renovação." },
+  { id: "mbway", label: "MB WAY", descricao: "Efetue o pagamento na app do MB WAY no seu telemóvel." },
+  { id: "multibanco", label: "Referência Multibanco", descricao: "Efetue o pagamento no multibanco ou no homebanking." },
 ];
+
+const API_BASE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/pagamentos`;
+const DEMO = process.env.NEXT_PUBLIC_PAGAMENTOS_DEMO === "true";
 
 export type AgenciaRnavt = {
   rnavt: string;
@@ -60,16 +64,70 @@ export async function confirmarCodigo(email: string, codigo: string): Promise<vo
   }
 }
 
-/** Cria a subscrição com o plano, duração e método de pagamento. */
-export async function concluirSubscricao(dados: {
+async function lerResposta(resposta: Response): Promise<Pagamento> {
+  const corpo = (await resposta.json().catch(() => null)) as (Pagamento & { erro?: string }) | null;
+  if (!resposta.ok || !corpo) {
+    throw new AdesaoError(corpo?.erro ?? "Não foi possível falar com o servidor de pagamentos.");
+  }
+  return corpo;
+}
+
+/** Pede o pagamento: devolve a referência Multibanco ou o pedido MB WAY pendente. */
+export async function criarPagamento(dados: {
   rnavt: string;
   email: string;
   plano: string;
-  duracao: string;
+  duracao: DuracaoSubscricao;
   metodo: MetodoPagamento;
-}): Promise<void> {
-  void dados;
+  telemovel?: string;
+  valor: number;
+}): Promise<Pagamento> {
+  if (DEMO) return demoCriar(dados.metodo, dados.valor);
+  const { valor: _valor, ...pedido } = dados; // o servidor calcula o valor sozinho
+  void _valor;
+  const resposta = await fetch(API_BASE, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(pedido),
+  });
+  return lerResposta(resposta);
+}
+
+/** Pergunta se o pagamento já entrou. */
+export async function consultarPagamento(orderId: string): Promise<Pagamento> {
+  if (DEMO) return demoConsultar(orderId);
+  const resposta = await fetch(`${API_BASE}/${encodeURIComponent(orderId)}`, { cache: "no-store" });
+  return lerResposta(resposta);
+}
+
+// ---------- Versão estática (sem servidor): pagamento a fingir ----------
+
+const demo = new Map<string, { pagamento: Pagamento; criado: number }>();
+
+async function demoCriar(metodo: MetodoPagamento, valor: number): Promise<Pagamento> {
   await wait(900);
+  const orderId = `TPDEMO${Date.now().toString(36).toUpperCase()}`.slice(0, 15);
+  const pagamento: Pagamento =
+    metodo === "multibanco"
+      ? {
+          orderId,
+          metodo,
+          estado: "pendente",
+          valor,
+          multibanco: { entidade: "99999", referencia: "123456789", validade: null },
+        }
+      : { orderId, metodo, estado: "pendente", valor, expiraEm: new Date(Date.now() + 240_000).toISOString() };
+  demo.set(orderId, { pagamento, criado: Date.now() });
+  return pagamento;
+}
+
+async function demoConsultar(orderId: string): Promise<Pagamento> {
+  const item = demo.get(orderId);
+  if (!item) throw new AdesaoError("Pagamento não encontrado.");
+  if (item.pagamento.metodo === "mbway" && Date.now() - item.criado > 6000) {
+    item.pagamento = { ...item.pagamento, estado: "pago" };
+  }
+  return item.pagamento;
 }
 
 /** "geral@agencia.pt" → "ge•••@agencia.pt" (o email só é mostrado em parte). */

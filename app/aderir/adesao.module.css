@@ -931,6 +931,25 @@ button.stepButton:focus-visible {
   }
 }
 
+/* Payment still on its way (MB WAY waiting, Multibanco reference to pay). */
+.waitIcon {
+  background: color-mix(in srgb, var(--brand-blue) 10%, transparent);
+  color: var(--brand-blue);
+}
+
+.waitIcon + .doneTitle ~ .notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: color-mix(in srgb, var(--brand-blue) 8%, transparent);
+  color: var(--ink-soft);
+}
+
+/* MB WAY phone number, under the payment tiles. */
+.phoneField {
+  margin-top: 1rem;
+}
+
 .recap {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -942,6 +961,43 @@ button.stepButton:focus-visible {
   border: 1px solid var(--linha);
   border-radius: var(--radius-lg);
   text-align: left;
+}
+
+/* Multibanco details: a receipt-style list, label left and value right. */
+.mbDados {
+  width: 100%;
+  max-width: 24rem;
+  margin: 0.5rem 0;
+  padding: 0.25rem 1.25rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--brand-blue) 3%, transparent);
+  text-align: left;
+}
+
+.mbDados > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.875rem 0;
+}
+
+.mbDados > div + div {
+  border-top: 1px dashed var(--linha);
+}
+
+.mbDados dt {
+  font-size: var(--font-14);
+  color: var(--ink-muted);
+}
+
+.mbDados dd {
+  margin: 0;
+  font-size: var(--font-14);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
 
 .recap dt {
