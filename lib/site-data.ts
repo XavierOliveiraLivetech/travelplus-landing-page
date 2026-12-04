@@ -30,7 +30,7 @@ export const FEATURES = [
   {
     id: "widget",
     title: "Widget no seu site",
-    body: "Integre a pesquisa no site da agência, com domínio e identidade visual alinhados à sua agência.",
+    body: "Integre a pesquisa no seu site, com domínio e identidade visual alinhados à sua agência.",
   },
   {
     id: "operadores",
