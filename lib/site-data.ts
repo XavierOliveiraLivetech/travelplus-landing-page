@@ -18,7 +18,7 @@ export function formatPlanoPrice(value: number | null): string {
 
 export const HERO = {
   title: "O software que a sua agência precisa para vender mais viagens",
-  lead: "Motor de pesquisa, orçamentos, reservas e gestão - pensado para agências que querem trabalhar com mais rapidez e menos fricção.",
+  lead: "Motor de pesquisa, orçamentos, reservas e gestão - pensado para agências que querem trabalhar com mais rapidez.",
 };
 
 export const PROBLEM = {
