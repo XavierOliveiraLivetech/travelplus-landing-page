@@ -10,7 +10,7 @@ import type { CssVars } from "@/lib/cssVars";
 import { cx } from "@/lib/cx";
 
 const NAV_LINKS = [
-  { href: "#produto", label: "Produto", hint: "Conheça a nossa plataforma" },
+  { href: "#produto", label: "Produto", hint: "Conhece a nossa plataforma" },
   { href: "#como-funciona", label: "Como funciona", hint: "Três passos até começar a vender" },
   { href: "#planos", label: "Planos", hint: "Os nossos planos" },
 ] as const;
@@ -139,7 +139,7 @@ export function SiteHeader() {
           </nav>
 
           <Link href="/aderir" className={styles.headerCta}>
-            Pedir adesão
+            Aderir
           </Link>
 
           <button
@@ -215,7 +215,7 @@ export function SiteHeader() {
               tabIndex={menuOpen ? 0 : -1}
               onClick={closeMenu}
             >
-              Pedir adesão
+              Aderir
               <FaArrowRight aria-hidden />
             </Link>
           </div>

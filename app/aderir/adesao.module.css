@@ -19,7 +19,8 @@
   border-radius: var(--radius-lg);
   background: var(--branco);
   border: 1px solid var(--linha);
-  box-shadow: 0 12px 28px color-mix(in srgb, var(--brand-blue) 10%, transparent);
+  /* Homepage elevated card shadow (Coming Soon .cta) */
+  box-shadow: var(--ui-card-elevated-shadow);
 }
 
 /* ---------- Rail ---------- */

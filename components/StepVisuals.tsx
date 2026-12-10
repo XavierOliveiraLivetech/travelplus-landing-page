@@ -378,7 +378,7 @@ function AgencyCard({ index }: { index: number }) {
           </span>
           <span className={styles.domainCaret} />
           {typed === 0 && (
-            <span className={styles.domainPlaceholder}>O seu domínio</span>
+            <span className={styles.domainPlaceholder}>O teu domínio</span>
           )}
         </span>
         <span className={styles.avatars}>

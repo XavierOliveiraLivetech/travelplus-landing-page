@@ -100,7 +100,7 @@ function holdHeight(element: HTMLElement | null) {
 function mensagemErro(error: unknown) {
   return error instanceof AdesaoError
     ? error.message
-    : "Não foi possível continuar. Verifique a ligação e tente outra vez.";
+    : "Não foi possível continuar. Verifica a ligação e tenta outra vez.";
 }
 
 /** Error text under a field, named by the field's aria-describedby. */
@@ -243,8 +243,8 @@ export function AdesaoWizard({
         } else {
           setError(
             atual.estado === "recusado"
-              ? "O pagamento MB WAY foi recusado. Tente outra vez ou escolha Multibanco."
-              : "O pedido MB WAY expirou. Tente outra vez ou escolha Multibanco.",
+              ? "O pagamento MB WAY foi recusado. Tenta outra vez ou escolhe Multibanco."
+              : "O pedido MB WAY expirou. Tenta outra vez ou escolhe Multibanco.",
           );
         }
       } catch {
@@ -298,15 +298,15 @@ export function AdesaoWizard({
     if (busy) return;
 
     if (step === PLANO) {
-      if (!plano) return setError("Escolha um plano para continuar.");
+      if (!plano) return setError("Escolhe um plano para continuar.");
       if (isEnterprise) return onEnterprise();
       go(DURACAO);
     } else if (step === DURACAO) {
-      if (price === null) return setError("Escolha durante quanto tempo quer subscrever.");
+      if (price === null) return setError("Escolhe durante quanto tempo queres subscrever.");
       go(AGENCIA);
     } else if (step === AGENCIA) {
       if (!/^\d{1,6}$/.test(rnavt)) {
-        return setError("Indique o RNAVT da sua agência");
+        return setError("Indica o RNAVT da tua agência");
       }
       void run(async () => {
         const found = await procurarRnavt(rnavt);
@@ -315,7 +315,7 @@ export function AdesaoWizard({
         go(EMAIL);
       });
     } else if (step === EMAIL) {
-      if (emailId === null) return setError("Escolha o email que fica associado à conta.");
+      if (emailId === null) return setError("Escolhe o email que fica associado à conta.");
       void run(async () => {
         await enviarCodigo(emailId);
         setCodigo("");
@@ -325,7 +325,7 @@ export function AdesaoWizard({
       });
     } else if (step === CODIGO) {
       if (!/^\d{6}$/.test(codigo)) {
-        return setError("Escreva os 6 algarismos do código que enviámos por email.");
+        return setError("Escreve os 6 algarismos do código que enviámos por email.");
       }
       void run(async () => {
         await confirmarCodigo(codigo);
@@ -333,9 +333,9 @@ export function AdesaoWizard({
       });
     } else if (step === PAGAMENTO) {
       if (aguardaMbway) return;
-      if (!metodo || !plano || price === null) return setError("Escolha como quer pagar a subscrição.");
+      if (!metodo || !plano || price === null) return setError("Escolhe como queres pagar a subscrição.");
       if (metodo === "mbway" && !/^9\d{8}$/.test(telemovel)) {
-        return setError("Indique o número de telemóvel associado ao MB WAY.");
+        return setError("Indica o número de telemóvel associado ao MB WAY.");
       }
       void run(async () => {
         // O TravelPlus regista o pedido na adesão e pede o pagamento (o valor é o do plano lá).
@@ -441,10 +441,10 @@ export function AdesaoWizard({
               <>
                 <header className={styles.slideHead}>
                   <h2 ref={headingRef} tabIndex={-1} className={styles.slideTitle}>
-                    Escolha o plano da agência
+                    Escolhe o plano da agência
                   </h2>
                   <p className={styles.slideLead}>
-                    Pode mudar de plano mais tarde, a partir da plataforma.
+                    Podes mudar de plano mais tarde, a partir da plataforma.
                   </p>
                 </header>
                 <fieldset
@@ -534,10 +534,10 @@ export function AdesaoWizard({
               <>
                 <header className={styles.slideHead}>
                   <h2 ref={headingRef} tabIndex={-1} className={styles.slideTitle}>
-                    Escolha a duração
+                    Escolhe a duração
                   </h2>
                   <p className={styles.slideLead}>
-                    Plano {plano.nome}. Quanto mais longo o período, menos paga por mês.
+                    Plano {plano.nome}. Quanto mais longo o período, menos pagas por mês.
                   </p>
                 </header>
                 <fieldset
@@ -599,10 +599,10 @@ export function AdesaoWizard({
               <>
                 <header className={styles.slideHead}>
                   <h2 ref={headingRef} tabIndex={-1} className={styles.slideTitle}>
-                    Identifique a sua agência
+                    Identifica a tua agência
                   </h2>
                   <p className={styles.slideLead}>
-                    O RNAVT vai servir para encontrarmos os emails que tem registados na sua
+                    O RNAVT vai servir para encontrarmos os emails que tens registados na tua
                     agência.
                   </p>
                 </header>
@@ -637,14 +637,14 @@ export function AdesaoWizard({
               <>
                 <header className={styles.slideHead}>
                   <h2 ref={headingRef} tabIndex={-1} className={styles.slideTitle}>
-                    Escolha o email da conta
+                    Escolhe o email da conta
                   </h2>
                   <p className={styles.slideLead}>
                     {agencia.emails.length === 0
-                      ? "Não encontramos nenhum e-mail associado ao seu RNAVT."
+                      ? "Não encontramos nenhum e-mail associado ao teu RNAVT."
                       : agencia.emails.length === 1
-                        ? "Encontramos 1 e-mail associado ao seu RNAVT."
-                        : `Encontramos ${agencia.emails.length} e-mails associados ao seu RNAVT. Escolha o e-mail para o qual deve ser enviado o código de verificação.`}
+                        ? "Encontramos 1 e-mail associado ao teu RNAVT."
+                        : `Encontramos ${agencia.emails.length} e-mails associados ao teu RNAVT. Escolhe o e-mail para o qual deve ser enviado o código de verificação.`}
                   </p>
                 </header>
                 <fieldset
@@ -688,7 +688,7 @@ export function AdesaoWizard({
               <>
                 <header className={styles.slideHead}>
                   <h2 ref={headingRef} tabIndex={-1} className={styles.slideTitle}>
-                    Confirme o email
+                    Confirma o email
                   </h2>
                   <p className={styles.slideLead}>
                     Enviámos um código de 6 algarismos para <strong>{email}</strong>.
@@ -750,11 +750,11 @@ export function AdesaoWizard({
                   <LuSmartphone />
                 </span>
                 <h2 ref={headingRef} tabIndex={-1} className={styles.doneTitle}>
-                  Confirme na app MB WAY
+                  Confirma na app MB WAY
                 </h2>
                 <p className={styles.slideLead}>
                   Enviámos um pedido de <strong>{formatPlanoPrice(pagamento.valor)}</strong> para o
-                  número <strong>{grupos3(telemovel)}</strong>. Abra a app MB WAY e aceite o
+                  número <strong>{grupos3(telemovel)}</strong>. Abre a app MB WAY e aceita o
                   pagamento.
                 </p>
                 <p className={styles.notice} role="status">
@@ -779,7 +779,7 @@ export function AdesaoWizard({
               <>
                 <header className={styles.slideHead}>
                   <h2 ref={headingRef} tabIndex={-1} className={styles.slideTitle}>
-                    Escolha como pagar
+                    Escolhe como pagar
                   </h2>
                   <p className={styles.slideLead}>
                     Plano {plano.nome}, {DURACAO_LABELS[duracao].toLowerCase()}:{" "}
@@ -859,10 +859,10 @@ export function AdesaoWizard({
                   <LuReceipt />
                 </span>
                 <h2 ref={headingRef} tabIndex={-1} className={styles.doneTitle}>
-                  Efetue o pagamento
+                  Efetua o pagamento
                 </h2>
                 <p className={styles.slideLead}>
-                Pague no multibanco ou no seu homebanking. Assim que o pagamento for efetuado, irá ser enviado um email para{" "}
+                Paga no multibanco ou no teu homebanking. Assim que o pagamento for efetuado, irá ser enviado um email para{" "}
                 <strong>{email}</strong> para criar o acesso à plataforma.
                 </p>
                 <dl className={styles.mbDados}>
@@ -900,7 +900,7 @@ export function AdesaoWizard({
                   Subscrição concluída
                 </h2>
                 <p className={styles.slideLead}>
-                  Enviámos um convite para <strong>{email}</strong>. Abra o link do email para
+                  Enviámos um convite para <strong>{email}</strong>. Abre o link do email para
                   escolher o email do administrador e entrar no TravelPlus.
                 </p>
                 <dl className={styles.recap}>

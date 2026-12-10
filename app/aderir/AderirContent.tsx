@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Glows } from "@/components/Glows";
 import { returnHref } from "@/lib/returnSection";
 import {
   SALES_EMAIL,
@@ -143,21 +144,21 @@ export function AderirContent({ planos }: AderirContentProps) {
 
     const agencyName = readText(data, "agency_name");
     if (!agencyName) {
-      next.push({ id: "agency_name", message: "Indique o nome da agência." });
+      next.push({ id: "agency_name", message: "Indica o nome da agência." });
     }
 
     const contactName = readText(data, "contact_name");
     const contactEmail = readText(data, "contact_email");
 
     if (!contactName) {
-      next.push({ id: "contact_name", message: "Indique o nome de contacto." });
+      next.push({ id: "contact_name", message: "Indica o nome de contacto." });
     }
     if (!contactEmail) {
-      next.push({ id: "contact_email", message: "Indique o email de contacto." });
+      next.push({ id: "contact_email", message: "Indica o email de contacto." });
     } else if (!isValidEmail(contactEmail)) {
       next.push({
         id: "contact_email",
-        message: "Indique um email de contacto válido.",
+        message: "Indica um email de contacto válido.",
       });
     }
 
@@ -214,6 +215,7 @@ export function AderirContent({ planos }: AderirContentProps) {
 
   return (
     <div className={styles.page}>
+      <Glows layout="aderir" />
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link href="/" className={styles.logoLink} aria-label="TravelPlus">
@@ -239,13 +241,13 @@ export function AderirContent({ planos }: AderirContentProps) {
             <div className={styles.intro}>
               <h1 className={styles.title}>Pedido Enterprise</h1>
               <p className={styles.lead}>
-                Conte-nos o que a agência precisa e a equipa comercial responde por email.
+                Conta-nos o que a agência precisa e a equipa comercial responde por email.
               </p>
             </div>
             {successMailto ? (
               <div className={styles.success} role="status">
                 <p>
-                  Pedido preparado. Se o cliente de email não abriu, use o link
+                  Pedido preparado. Se o cliente de email não abriu, usa o link
                   abaixo para enviar manualmente.
                 </p>
                 <p>
@@ -266,7 +268,7 @@ export function AderirContent({ planos }: AderirContentProps) {
                   aria-labelledby="aderir-error-title"
                 >
                   <strong id="aderir-error-title">
-                    Corrija os seguintes campos:
+                    Corrige os seguintes campos:
                   </strong>
                   <ul className={styles.errorList}>
                     {errors.map((error) => (

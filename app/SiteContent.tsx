@@ -1,4 +1,5 @@
 import { FeaturesDial } from "@/components/FeaturesDial";
+import { Glows } from "@/components/Glows";
 import { GrowBand } from "@/components/GrowBand";
 import { HeroPhoto } from "@/components/HeroPhoto";
 import { PlatformFlow } from "@/components/PlatformFlow";
@@ -56,6 +57,7 @@ export function SiteContent() {
         </section>
 
         <section id="produto" className={styles.problem} aria-labelledby="problem-title">
+          <Glows layout="problem" />
           <div className={styles.sectionInner}>
             <div className={styles.problemCopy} data-reveal>
               <h2 id="problem-title" className={styles.sectionTitle}>
@@ -79,7 +81,7 @@ export function SiteContent() {
                 <p className={styles.ctaLead}>{CTA.lead}</p>
                 <div className={styles.ctaActions}>
                   <Link href="/aderir" className={styles.primaryButton}>
-                    Escolher plano
+                    Aderir
                   </Link>
                 </div>
               </div>
@@ -90,6 +92,7 @@ export function SiteContent() {
           </GrowBand>
 
           <footer className={styles.footer}>
+            <Glows layout="footer" />
             <div className={styles.footerInner}>
               <div className={styles.footerTop}>
                 <div className={styles.footerBrand}>
@@ -122,7 +125,6 @@ export function SiteContent() {
                     className={`${styles.primaryButton} ${styles.footerCtaButton}`}
                   >
                     Aderir
-                    <span aria-hidden="true">→</span>
                   </Link>
                 </div>
               </div>

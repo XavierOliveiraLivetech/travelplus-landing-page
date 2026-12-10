@@ -36,7 +36,8 @@ function OrbitingPlane({
     const motion = { a: angle.current };
     const tween = gsap.to(motion, {
       paused,
-      a: angle.current + Math.PI * 2,
+      // Decreasing angle: the plane laps the globe clockwise seen from above.
+      a: angle.current - Math.PI * 2,
       duration: 11,
       repeat: -1,
       ease: "none",
@@ -69,13 +70,15 @@ function OrbitingPlane({
     const x = Math.cos(a) * ORBIT;
     const y = Math.sin(a) * Math.sin(TILT) * ORBIT;
     const z = Math.sin(a) * Math.cos(TILT) * ORBIT;
-    const dx = -Math.sin(a);
-    const dy = Math.cos(a) * Math.sin(TILT);
-    const dz = Math.cos(a) * Math.cos(TILT);
+    // Direction of travel: the angle decreases, so minus d(position)/da.
+    const dx = Math.sin(a);
+    const dy = -Math.cos(a) * Math.sin(TILT);
+    const dz = -Math.cos(a) * Math.cos(TILT);
     group.position.set(x, y, z);
     // Object3D.lookAt aims +Z at the target; the nose sits on local -Z.
     group.lookAt(x - dx, y - dy, z - dz);
-    group.rotateZ(-0.15);
+    // Bank into the turn (the other way round than the old lap).
+    group.rotateZ(0.15);
   });
 
   return (

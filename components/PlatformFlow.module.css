@@ -143,12 +143,12 @@
 
 .stepActive {
   padding-right: 0.6rem;
-  background: var(--orange-soft);
-  color: var(--brand-orange-dark);
+  background: var(--violet-soft);
+  color: var(--brand-blue);
 }
 
 .stepActive .stepIcon {
-  background: var(--brand-orange);
+  background: var(--brand-blue);
   color: var(--branco);
 }
 
@@ -309,9 +309,10 @@
 .btnPrimary {
   min-height: 2.15rem;
   padding: 0 1rem;
-  background: var(--brand-orange);
+  /* Coming Soon demo: highlight buttons in the brand purple */
+  background: var(--brand-blue);
   color: var(--branco);
-  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--brand-orange) 70%, transparent);
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--brand-blue) 70%, transparent);
 }
 
 .btnPrimary svg {
@@ -575,7 +576,7 @@
   }
   35% {
     transform: scale(0.94);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-orange) 30%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-blue) 22%, transparent);
   }
   100% {
     transform: scale(1);

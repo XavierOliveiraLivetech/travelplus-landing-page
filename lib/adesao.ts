@@ -37,8 +37,8 @@ export const METODOS_PAGAMENTO: {
   label: string;
   descricao: string;
 }[] = [
-  { id: "mbway", label: "MB WAY", descricao: "Efetue o pagamento na app do MB WAY no seu telemóvel." },
-  { id: "multibanco", label: "Referência Multibanco", descricao: "Efetue o pagamento no multibanco ou no homebanking." },
+  { id: "mbway", label: "MB WAY", descricao: "Efetua o pagamento na app do MB WAY no teu telemóvel." },
+  { id: "multibanco", label: "Referência Multibanco", descricao: "Efetua o pagamento no multibanco ou no homebanking." },
 ];
 
 export type EmailRnavt = {
@@ -90,7 +90,7 @@ async function api<T>(caminho: string, dados: Record<string, unknown>): Promise<
       body: JSON.stringify(dados),
     });
   } catch {
-    throw new AdesaoError("Não foi possível contactar o TravelPlus. Verifique a ligação e tente outra vez.");
+    throw new AdesaoError("Não foi possível contactar o TravelPlus. Verifica a ligação e tenta outra vez.");
   }
 
   const json = (await resposta.json().catch(() => null)) as (T & { message?: string }) | null;
@@ -99,19 +99,19 @@ async function api<T>(caminho: string, dados: Record<string, unknown>): Promise<
     if (resposta.status === 429 && (!json?.message || /too many attempts/i.test(json.message))) {
       throw new AdesaoError(mensagemLimite(resposta.headers.get("Retry-After")));
     }
-    throw new AdesaoError(json?.message ?? "Não foi possível continuar. Tente daqui a pouco ou fale connosco.");
+    throw new AdesaoError(json?.message ?? "Não foi possível continuar. Tenta daqui a pouco ou fala connosco.");
   }
   return json;
 }
 
-/** "Retry-After: 312" → "… Tente outra vez daqui a 6 minutos." */
+/** "Retry-After: 312" → "… Tenta outra vez daqui a 6 minutos." */
 function mensagemLimite(retryAfter: string | null): string {
   const segundos = Number(retryAfter);
   const base = "Foram feitos demasiados pedidos seguidos.";
-  if (!Number.isFinite(segundos) || segundos <= 0) return `${base} Aguarde um pouco e tente outra vez.`;
-  if (segundos < 60) return `${base} Tente outra vez daqui a ${Math.ceil(segundos)} segundos.`;
+  if (!Number.isFinite(segundos) || segundos <= 0) return `${base} Aguarda um pouco e tenta outra vez.`;
+  if (segundos < 60) return `${base} Tenta outra vez daqui a ${Math.ceil(segundos)} segundos.`;
   const minutos = Math.ceil(segundos / 60);
-  return `${base} Tente outra vez daqui a ${minutos} ${minutos === 1 ? "minuto" : "minutos"}.`;
+  return `${base} Tenta outra vez daqui a ${minutos} ${minutos === 1 ? "minuto" : "minutos"}.`;
 }
 
 /** Procura a agência no Registo Nacional e devolve os emails registados (mascarados). */
@@ -120,7 +120,7 @@ export async function procurarRnavt(rnavt: string): Promise<AgenciaRnavt> {
   guardarToken(r.token);
   if (r.emails.length === 0) {
     throw new AdesaoError(
-      "Não há nenhum email registado para esta agência no Registo Nacional. Fale connosco para concluir a adesão.",
+      "Não há nenhum email registado para esta agência no Registo Nacional. Fala connosco para concluir a adesão.",
     );
   }
   return { rnavt: r.rnavt, nome: r.nome, emails: r.emails };

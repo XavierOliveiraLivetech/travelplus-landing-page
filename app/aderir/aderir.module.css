@@ -1,18 +1,12 @@
 .page {
   min-height: 100vh;
-  /* Same soft ambient glows as the landing page's pricing section */
-  background:
-    radial-gradient(
-      38rem 22rem at 85% 8rem,
-      color-mix(in srgb, var(--brand-orange) 9%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      34rem 24rem at 10% 14rem,
-      color-mix(in srgb, var(--brand-blue) 7%, transparent),
-      transparent 70%
-    ),
-    var(--papel);
+  /* Own stacking context: the colour glows (components/Glows, same as the
+     homepage) sit at z-index -1 over this paper ground, under the content.
+     clip (not hidden) keeps it from becoming a scroll box. */
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--papel);
   color: var(--ink);
 }
 
@@ -90,6 +84,8 @@
   border: 1px solid var(--linha);
   border-radius: var(--radius-lg);
   background: var(--branco);
+  /* Homepage elevated card shadow (Coming Soon .cta) */
+  box-shadow: var(--ui-card-elevated-shadow);
   padding: 1.5rem;
 }
 

@@ -1,0 +1,213 @@
+/*
+ * Section colour glows — same palette, blur and drift as the Coming Soon v2
+ * page (v2/app/page.module.css). The container covers its section; the glows
+ * spill past its edges and the page (.page, overflow-x: clip) clips them
+ * sideways. z-index -1 keeps them under every section's content.
+ */
+.glows {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.glows span {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(56px);
+  animation: drift 22s ease-in-out infinite alternate;
+}
+
+/* Brand key visual: an orange core melting into yellow, a lighter orange,
+   a dusty lavender */
+.warm {
+  background: radial-gradient(
+    closest-side,
+    #f39a38 0%,
+    #f6b44e 38%,
+    #fad673 70%,
+    rgb(250 214 115 / 0) 100%
+  );
+  opacity: 0.38;
+}
+
+.orange {
+  background: radial-gradient(closest-side, #f5a45a 0%, rgb(245 164 90 / 0) 100%);
+  opacity: 0.35;
+}
+
+.lavender {
+  background: radial-gradient(closest-side, #9c8cc4 0%, #b9add6 50%, rgb(185 173 214 / 0) 100%);
+  opacity: 0.35;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(3.75rem, 2.5rem) scale(1.08);
+  }
+}
+
+/* ——— Problem ("Soa familiar?" in the Coming Soon): mirrored ——— */
+.problemA {
+  top: -6rem;
+  right: -14rem;
+  width: 40rem;
+  height: 40rem;
+}
+
+.problemB {
+  bottom: -14rem;
+  left: -12rem;
+  width: 36rem;
+  height: 36rem;
+  animation-delay: -10s;
+}
+
+/* ——— Features: the key visual's layout ——— */
+.featuresA {
+  top: -10rem;
+  left: -15rem;
+  width: 42rem;
+  height: 42rem;
+}
+
+.featuresB {
+  top: 42%;
+  right: -15rem;
+  width: 28rem;
+  height: 28rem;
+  animation-delay: -8s;
+}
+
+.featuresC {
+  bottom: -18rem;
+  right: 12%;
+  width: 40rem;
+  height: 40rem;
+  animation-delay: -14s;
+}
+
+/* ——— Como funciona ——— */
+.stepsA {
+  top: 10%;
+  left: -14rem;
+  width: 38rem;
+  height: 38rem;
+  animation-delay: -6s;
+}
+
+.stepsB {
+  bottom: -12rem;
+  right: -14rem;
+  width: 40rem;
+  height: 40rem;
+  animation-delay: -12s;
+}
+
+/* ——— Planos: same layout as the Coming Soon finale ——— */
+.pricingA {
+  top: -12rem;
+  left: -15rem;
+  width: 38rem;
+  height: 38rem;
+  opacity: 0.3;
+}
+
+.pricingB {
+  top: 38%;
+  right: -13rem;
+  width: 24rem;
+  height: 24rem;
+  animation-delay: -8s;
+}
+
+.pricingC {
+  bottom: -14rem;
+  right: 14%;
+  width: 38rem;
+  height: 38rem;
+  animation-delay: -14s;
+}
+
+/* ——— Footer: a short band, so the glows sit mostly below and beside it ——— */
+.footerA {
+  bottom: -18rem;
+  left: -10rem;
+  width: 34rem;
+  height: 30rem;
+  opacity: 0.32;
+}
+
+.footerB {
+  bottom: -14rem;
+  left: 42%;
+  width: 24rem;
+  height: 20rem;
+  opacity: 0.22;
+  animation-delay: -8s;
+}
+
+.footerC {
+  bottom: -16rem;
+  right: -8rem;
+  width: 34rem;
+  height: 30rem;
+  animation-delay: -14s;
+}
+
+/* ——— /aderir: warm top-left, orange on the right, lavender low right ——— */
+.aderirA {
+  top: -10rem;
+  left: -14rem;
+  width: 44rem;
+  height: 44rem;
+}
+
+.aderirB {
+  top: 30%;
+  right: -14rem;
+  width: 28rem;
+  height: 28rem;
+  animation-delay: -8s;
+}
+
+.aderirC {
+  bottom: -16rem;
+  right: 14%;
+  width: 40rem;
+  height: 40rem;
+  animation-delay: -14s;
+}
+
+/* Phones: the glows are sized for wide screens; scale them down so each one
+   tints a corner instead of the whole screen (Coming Soon breakpoint) */
+@media (max-width: 40rem) {
+  .glows span {
+    width: 24rem;
+    height: 24rem;
+  }
+
+  .glows .problemA,
+  .glows .featuresB,
+  .glows .pricingB {
+    right: -10rem;
+    width: 16rem;
+    height: 16rem;
+  }
+
+  .glows .featuresA,
+  .glows .pricingA,
+  .glows .stepsA {
+    left: -12rem;
+  }
+
+  .glows .problemB {
+    left: -10rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glows span {
+    animation: none;
+  }
+}

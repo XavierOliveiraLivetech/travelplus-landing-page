@@ -2,6 +2,9 @@
   min-height: 100vh;
   background: var(--branco);
   color: var(--ink);
+  /* Own stacking context: the section glows (components/Glows) sit at
+     z-index -1 above this white ground and under every section's content */
+  isolation: isolate;
   /* Decorative bleed (glows, orbit canvas) must not create horizontal scroll */
   overflow-x: clip;
 }
@@ -122,12 +125,13 @@
 /* Mobile-first: hidden until the desktop nav shows (min-width: 768px), so
    it shares the exact same switch as the nav / menu toggle — no gap at
    fractional widths like 767.5px where both used to appear. Below that,
-   "Pedir adesão" lives only in the mobile menu. */
+   "Aderir" lives only in the mobile menu. */
 .headerCta {
   margin-left: 0.75rem;
   display: none;
   align-items: center;
   justify-content: center;
+  min-width: 6.5rem;
   padding: 0.625rem 1.1rem;
   border-radius: var(--radius-sm);
   background: var(--brand-orange);
@@ -677,6 +681,7 @@
 
 /* ——— Problem + platform demo ——— */
 .problem {
+  position: relative;
   padding: var(--section-pad-y) 0;
   background: transparent;
   overflow-x: clip;
@@ -702,32 +707,9 @@
 /* ——— Pricing ——— */
 .pricing {
   position: relative;
-  isolation: isolate;
   padding: var(--section-pad-y) 0;
   background: transparent;
   border-top: none;
-}
-
-/* Continuation of the steps section's ambient glow: same ellipses, centred
-   the same distance above this section's top edge as they sit above the
-   steps panel's bottom edge, so the two halves meet without a seam. */
-.pricing::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      38rem 22rem at 82% -11rem,
-      color-mix(in srgb, var(--brand-orange) 9%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      34rem 24rem at 12% -6rem,
-      color-mix(in srgb, var(--brand-blue) 7%, transparent),
-      transparent 70%
-    );
 }
 
 .pricingDuration {
@@ -843,9 +825,10 @@
   (A filter on the masked halves themselves rendered square-cornered.)
 */
 .pricingTicketBody {
-  --ticket-shadow: drop-shadow(
-    0 6px 18px color-mix(in srgb, var(--brand-blue) 10%, transparent)
-  );
+  /* Coming Soon .cta card elevation (contact + wide navy drop), as
+     drop-shadows so it follows the notches */
+  --ticket-shadow: drop-shadow(0 1px 2px rgb(24 0 72 / 0.06))
+    drop-shadow(0 22px 30px rgb(24 0 72 / 0.11));
 
   display: flex;
   flex: 1;
@@ -857,15 +840,16 @@
 }
 
 .pricingTicketFeatured .pricingTicketBody {
-  --ticket-shadow: drop-shadow(
-    0 12px 28px color-mix(in srgb, var(--brand-blue) 32%, transparent)
-  );
+  /* Coming Soon signup card: contact shadow, diffuse navy drop and a broad
+     warm glow that picks up the orange */
+  --ticket-shadow: drop-shadow(0 1px 2px rgb(24 0 72 / 0.06))
+    drop-shadow(0 28px 40px rgb(24 0 72 / 0.22))
+    drop-shadow(0 16px 56px color-mix(in srgb, var(--brand-orange) 22%, transparent));
 }
 
 .pricingTicket:hover .pricingTicketBody {
-  --ticket-shadow: drop-shadow(
-    0 10px 22px color-mix(in srgb, var(--brand-blue) 16%, transparent)
-  );
+  --ticket-shadow: drop-shadow(0 1px 2px rgb(24 0 72 / 0.06))
+    drop-shadow(0 26px 36px rgb(24 0 72 / 0.16));
 }
 
 /*
@@ -885,6 +869,7 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
+  /* Opaque base: the halves overlap at the seam (--ticket-seam-overlap) */
   background: var(--branco);
   border: var(--ticket-bw) solid var(--ticket-border);
   -webkit-mask-repeat: no-repeat;
@@ -1308,8 +1293,12 @@
 
 /* ——— Footer ——— */
 .footer {
+  /* Transparent over the page's white so its colour glows (components/Glows)
+     show; clipped so they don't spill past the page's end */
+  position: relative;
+  overflow: clip;
   border-top: 1px solid var(--linha);
-  background: var(--branco);
+  background: transparent;
   padding-block: 2.5rem 1.5rem;
 }
 
@@ -1410,16 +1399,10 @@
 .footerCtaButton {
   gap: 0.5rem;
   width: auto;
+  /* Same width as the header's "Aderir" */
+  min-width: 6.5rem;
   font-size: var(--font-16, 1rem);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--brand-orange) 24%, transparent);
-}
-
-.footerCtaButton span {
-  transition: transform var(--motion-base) var(--ease-out);
-}
-
-.footerCtaButton:hover span {
-  transform: translateX(3px);
 }
 
 .footerCtaButton:focus-visible {
@@ -1562,10 +1545,6 @@
       border-color var(--motion-fast) var(--ease-out);
   }
 
-  .footerCtaButton:hover span {
-    transform: none;
-  }
-
   .headerCta:hover,
   .headerCta:active,
   .primaryButton:hover,
@@ -1689,6 +1668,11 @@
     width: 100%;
     min-height: 3.25rem;
   }
+
+  /* Closing CTA's "Aderir": full width, like the hero's */
+  .ctaActions .primaryButton {
+    width: 100%;
+  }
 }
 
 /* Large phones & tablets (501–1023px): "Aderir" is the one primary action — bigger target and wider (same 14px label as everywhere),
@@ -1703,6 +1687,12 @@
   .heroActions .primaryButton {
     min-width: 13rem;
     min-height: 3.5rem;
+    padding-inline: 2.25rem;
+  }
+
+  /* Closing CTA's "Aderir": same width as the hero's */
+  .ctaActions .primaryButton {
+    min-width: 13rem;
     padding-inline: 2.25rem;
   }
 
@@ -1743,8 +1733,10 @@
     min-height: 100dvh;
   }
 
-  /* Desktop: both hero buttons 10rem wide (equal columns, see .heroActions) */
-  .heroActions .primaryButton {
+  /* Desktop: both hero buttons 10rem wide (equal columns, see .heroActions).
+     The closing CTA's "Aderir" matches the hero's width. */
+  .heroActions .primaryButton,
+  .ctaActions .primaryButton {
     min-width: 10rem;
   }
 

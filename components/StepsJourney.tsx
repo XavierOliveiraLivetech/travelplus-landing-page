@@ -6,6 +6,7 @@ import { useLayoutEffect } from "react";
 import { StepSequence, StepVisual } from "./StepVisuals";
 import { StepsPlaneFlight } from "./StepsPlaneFlight";
 import styles from "./StepsJourney.module.css";
+import { Glows } from "./Glows";
 
 function syncStepCardHeights(root: ParentNode) {
   const cards = Array.from(
@@ -32,10 +33,10 @@ function StepsIntro({ titleId }: { titleId: string }) {
   return (
     <>
       <h2 id={titleId} className={siteStyles.sectionTitle}>
-        Como funciona
+        Como funciona?
       </h2>
       <p className={siteStyles.sectionLead}>
-        Três passos simples para ter a plataforma a trabalhar pela sua equipa.
+        Três passos simples para ter a plataforma a trabalhar pela tua equipa.
       </p>
     </>
   );
@@ -85,6 +86,7 @@ export function StepsJourney() {
       className={styles.scrollRoot}
       aria-labelledby="como-funciona-title"
     >
+      <Glows layout="steps" />
       <div className={styles.panel}>
         {/* Desktop layout: the plane reveals the cards once this whole
             block is on screen (StepsPlaneFlight). */}

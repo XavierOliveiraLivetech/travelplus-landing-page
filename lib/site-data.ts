@@ -17,69 +17,69 @@ export function formatPlanoPrice(value: number | null): string {
 }
 
 export const HERO = {
-  title: "O software que a sua agência precisa para vender mais viagens",
-  lead: "Motor de pesquisa, orçamentos, reservas e gestão - pensado para agências que querem trabalhar com mais rapidez.",
+  title: "A tecnologia que faz a tua agência vender mais viagens",
+  lead: "Motor de pesquisa, orçamentos, reservas e gestão - pensado para agências que querem trabalhar com mais rapidez e organização.",
 };
 
 export const PROBLEM = {
-  title: "Menos ferramentas soltas. Mais controlo para a sua agência.",
-  lead: "Os seus consultores perdem tempo a saltar entre sites de operadores, folhas de cálculo e emails? O TravelPlus concentra a pesquisa e a venda num fluxo único.",
+  title: "Menos ferramentas soltas. Mais controlo para a tua agência.",
+  lead: "Os teus consultores perdem tempo a saltar entre sites de operadores, folhas de cálculo e emails? O TravelPlus concentra a pesquisa e a venda num fluxo único.",
 };
 
 export const FEATURES = [
   {
     id: "widget",
-    title: "Widget no seu site",
-    body: "Integre a pesquisa no seu site, com domínio e identidade visual alinhados à sua agência.",
+    title: "Widget no teu site",
+    body: "Integra a pesquisa no teu site, com domínio e identidade visual alinhados à tua agência.",
   },
   {
     id: "operadores",
     title: "Motor multi-operador",
-    body: "Compare pacotes de vários operadores numa só pesquisa, com resultados rápidos para a sua equipa e clientes.",
+    body: "Compara pacotes de vários operadores numa só pesquisa, com resultados rápidos para a tua equipa e clientes.",
   },
   {
     id: "orcamentos",
     title: "Orçamentos e reservas",
-    body: "Do primeiro orçamento à confirmação - com uma área reservada para os seus clientes e uma única ferramenta para si.",
+    body: "Do primeiro orçamento à confirmação - com uma área reservada para os teus clientes e uma única ferramenta para ti.",
   },
   {
     id: "gestao",
     title: "Gestão centralizada",
-    body: "Backoffice para gerir a sua equipa, subscrições, sincronizações e o dia-a-dia da sua agência.",
+    body: "Backoffice para gerir a tua equipa, subscrições, sincronizações e o dia-a-dia da tua agência.",
   },
   {
     id: "cliente",
     title: "Área reservada do cliente",
-    body: "O cliente acompanha propostas e reservas num espaço próprio - com a sua agência em destaque.",
+    body: "O cliente acompanha propostas e reservas num espaço próprio - com a tua agência em destaque.",
   },
 ] as const;
 
 export const STEPS = [
   {
     step: "01",
-    title: "Escolha o plano",
+    title: "Escolhes o plano",
     body: "Entry, Standard, Premium ou Enterprise - conforme o tamanho da equipa e o nível de branding.",
   },
   {
     step: "02",
-    title: "Configure a agência",
+    title: "Configuras a agência",
     body: "Domínio, logo, utilizadores e operadores. Em pouco tempo a pesquisa está pronta a usar.",
   },
   {
     step: "03",
-    title: "Venda no seu fluxo",
+    title: "Vendes no teu fluxo",
     body: "A equipa pesquisa, orçamenta e reserva sem sair da plataforma - e o cliente acompanha tudo online.",
   },
 ] as const;
 
 export const PRICING_SECTION = {
   title: "Planos transparentes.",
-  lead: "Subscrição mensal, semestral ou anual. Você escolhe. Sem surpresas.",
+  lead: "Subscrição mensal, semestral ou anual. Tu escolhes. Sem surpresas.",
 };
 
 export const CTA = {
-  title: "Pronto para modernizar a sua agência?",
-  lead: "Escolha o plano ideal para a sua agência e fale connosco.",
+  title: "Pronto para modernizar a tua agência?",
+  lead: "Escolhe o plano ideal para a tua agência e fala connosco.",
 };
 
 type PlanoPrecos = {

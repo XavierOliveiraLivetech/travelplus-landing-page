@@ -16,29 +16,6 @@
   background: transparent;
 }
 
-/* Ambient brand glow — adds warmth to the open canvas without competing with copy.
-   Centres are anchored to the panel's bottom edge in rem (not %), so the pricing
-   section can paint the other half of each ellipse at the same offsets and the
-   glow carries across the seam (see `.pricing::before` in app/site.module.css). */
-.panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      38rem 22rem at 82% calc(100% - 11rem),
-      color-mix(in srgb, var(--brand-orange) 9%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      34rem 24rem at 12% calc(100% - 6rem),
-      color-mix(in srgb, var(--brand-blue) 7%, transparent),
-      transparent 70%
-    );
-}
-
 .header {
   position: relative;
   z-index: 2;

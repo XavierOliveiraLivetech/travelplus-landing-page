@@ -12,6 +12,7 @@ import { LuPause, LuPlay } from "react-icons/lu";
 import { type FeatureId, FeatureVisual } from "./FeatureVisuals";
 import { StepSequence } from "./StepVisuals";
 import styles from "./FeaturesDial.module.css";
+import { Glows } from "./Glows";
 import motionStyles from "./MotionToggle.module.css";
 
 const GlobeFlight = dynamic(
@@ -159,6 +160,7 @@ export function FeaturesDial() {
       className={styles.section}
       aria-labelledby="features-title"
     >
+      <Glows layout="features" />
       <div className={`${siteStyles.sectionInner} ${styles.inner}`}>
         {/* One reveal for title + globe so they fade in together; the globe's
             spin (useSectionActive) waits for that reveal too. */}
@@ -197,7 +199,7 @@ export function FeaturesDial() {
           </div>
           <header className={styles.header}>
             <h2 id="features-title" className={siteStyles.sectionTitle}>
-              Tudo o que a agência precisa num só sítio
+              Tudo o que a tua agência precisa num só sítio
             </h2>
             <p className={siteStyles.sectionLead}>
               Do primeiro contacto com o cliente até à reserva confirmada - sem

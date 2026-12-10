@@ -205,9 +205,8 @@
   border-radius: var(--ui-radius-box);
   background: var(--branco);
   overflow: hidden;
-  box-shadow:
-    0 1px 2px rgb(16 0 48 / 0.18),
-    0 18px 36px -16px rgb(16 0 48 / 0.6);
+  /* Coming Soon card shadow */
+  box-shadow: var(--ui-card-shadow);
   opacity: 0;
   visibility: hidden;
   transform: translate(-50%, -50%) rotate(var(--r)) scale(0.82) translateY(1.2rem);
@@ -229,11 +228,9 @@
     visibility 0s;
 }
 
-/* The tab that was just opened: focused, deeper shadow */
+/* The tab that was just opened: focused, the Coming Soon window shadow */
 .winFront {
-  box-shadow:
-    0 1px 2px rgb(16 0 48 / 0.18),
-    0 22px 44px -16px rgb(16 0 48 / 0.7);
+  box-shadow: var(--ui-window-shadow);
 }
 
 /* Merge: every window is pulled into the centre and swallowed */
@@ -563,10 +560,8 @@
   border-radius: var(--ui-radius-card);
   background: var(--branco);
   overflow: hidden;
-  /* --ui-card-shadow, deepened: it sits on the dark CTA band */
-  box-shadow:
-    0 1px 2px rgb(16 0 48 / 0.2),
-    0 30px 60px -24px rgb(16 0 48 / 0.75);
+  /* Coming Soon app window shadow (SneakPeek .window) */
+  box-shadow: var(--ui-window-shadow);
   opacity: 0;
   visibility: hidden;
   transform: translate(-50%, -50%) scale(0.6);
@@ -975,10 +970,11 @@
   gap: 0.49em;
   min-height: 2.65em;
   padding: 0 1.23em;
-  background: var(--brand-orange);
+  /* Coming Soon demo: highlight buttons in the brand purple */
+  background: var(--brand-blue);
   color: var(--branco);
   font-weight: 700;
-  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--brand-orange) 70%, transparent);
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--brand-blue) 70%, transparent);
 }
 
 .btnPrimary svg {
@@ -1113,8 +1109,8 @@
 @keyframes press {
   40% {
     transform: scale(0.94);
-    background: var(--brand-orange-dark);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-orange) 30%, transparent);
+    background: var(--brand-blue-deep);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-blue) 22%, transparent);
   }
 }
 

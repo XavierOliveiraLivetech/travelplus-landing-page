@@ -3,12 +3,11 @@
 import { useEffect, useMemo } from "react";
 import {
   Box3,
-  type BufferGeometry,
+  BufferGeometry,
   DoubleSide,
   ExtrudeGeometry,
-  LatheGeometry,
+  Float32BufferAttribute,
   MeshStandardMaterial,
-  Vector2,
 } from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 
@@ -26,50 +25,87 @@ const DEPTH = 28;
 const BEVEL_THICKNESS = 5;
 
 /**
- * Fuselage: the horizontal bar of the mark (SVG y ≈ 709–763, nose at
- * x ≈ 672) is wrapped in a round body so the plane reads as a cylinder,
- * not a flat cut-out. The radius is a bit over half the bar's height so
- * the extruded slab's edges stay hidden inside it.
+ * Fuselage: the horizontal bar of the mark is wrapped in a round body so the
+ * plane reads as a cylinder, not a flat cut-out. Its side view follows the
+ * logo's bar, grown by NOSE_MARGIN so the extruded slab stays hidden inside:
+ * flat on top, and at the front the logo's big quarter-circle underside
+ * (centre 619.37, 709.57; radius 53.04) rising to a point at the top corner,
+ * so the nose has the same shape as the brand mark.
  */
-const BODY_AXIS_Y = 735.85;
-const BODY_RADIUS = 43;
+const BAR_TOP_Y = 709.572;
+const NOSE_ARC_CX = 619.373;
+const NOSE_ARC_R = 53.039;
+const NOSE_MARGIN = 4;
 const BODY_COLOR = "#d87225";
+
+/** Body cross-section centre and radius, where the nose starts. */
+const BODY_AXIS_Y = BAR_TOP_Y + NOSE_ARC_R / 2;
+const BODY_RADIUS = NOSE_ARC_R / 2 + NOSE_MARGIN;
 
 /** Tail cone: from its tip (radius 0) to the start of the full-width body. */
 const TAIL_TIP_X = 425;
 const TAIL_ROOT_X = 545;
 
-/** Side profile of the fuselage as [radius, position along SVG x]. */
+/** One cross-section of the body: position along SVG x, centre y, radius. */
+type BodyRing = { x: number; cy: number; r: number };
+
+/** Side profile of the fuselage, tail tip to nose tip. */
 function fuselageProfile() {
-  const r = BODY_RADIUS;
-  const points: Vector2[] = [];
+  const rings: BodyRing[] = [];
   // Tail cone: one smooth curve (no kinks) from a fine point at the tail to
   // the full radius, like an airliner's tapered tail section.
   const tailSteps = 24;
   for (let i = 0; i <= tailSteps; i += 1) {
     const s = i / tailSteps; // 0 = tip, 1 = root
-    const radius = r * Math.pow(1 - Math.pow(1 - s, 1.9), 0.62);
-    points.push(new Vector2(radius, TAIL_TIP_X + (TAIL_ROOT_X - TAIL_TIP_X) * s));
+    rings.push({
+      x: TAIL_TIP_X + (TAIL_ROOT_X - TAIL_TIP_X) * s,
+      cy: BODY_AXIS_Y,
+      r: BODY_RADIUS * Math.pow(1 - Math.pow(1 - s, 1.9), 0.62),
+    });
   }
-  // Rounded nose: half an ellipse past the mark's front edge.
-  const noseStart = 668;
-  const noseLength = 56;
-  const steps = 12;
-  for (let i = 0; i <= steps; i += 1) {
-    const t = i / steps;
-    const angle = (t * Math.PI) / 2;
-    points.push(
-      new Vector2(r * Math.cos(angle), noseStart + noseLength * Math.sin(angle)),
-    );
+  // Nose: the logo's front. The underside follows the quarter circle up to
+  // the top corner; the top stays flat, so the tip is a point at the top.
+  const noseSteps = 40;
+  const arcR = NOSE_ARC_R + NOSE_MARGIN;
+  for (let i = 0; i <= noseSteps; i += 1) {
+    const angle = (i / noseSteps) * (Math.PI / 2);
+    const top = BAR_TOP_Y - NOSE_MARGIN * Math.cos(angle);
+    const bottom = BAR_TOP_Y + arcR * Math.cos(angle);
+    rings.push({
+      x: NOSE_ARC_CX + arcR * Math.sin(angle),
+      cy: (top + bottom) / 2,
+      r: (bottom - top) / 2,
+    });
   }
-  return points;
+  return rings;
 }
 
+const FUSELAGE_PROFILE = fuselageProfile();
+
 function buildFuselage() {
-  const geometry = new LatheGeometry(FUSELAGE_PROFILE, 48);
-  // Lathe revolves around +Y: lay it along +X (the mark's front), on the bar.
-  geometry.rotateZ(-Math.PI / 2);
-  geometry.translate(0, BODY_AXIS_Y, DEPTH / 2);
+  const segments = 48;
+  const positions: number[] = [];
+  for (const { x, cy, r } of FUSELAGE_PROFILE) {
+    for (let j = 0; j < segments; j += 1) {
+      const phi = (j / segments) * Math.PI * 2;
+      positions.push(x, cy + r * Math.cos(phi), DEPTH / 2 + r * Math.sin(phi));
+    }
+  }
+  const indices: number[] = [];
+  for (let i = 0; i < FUSELAGE_PROFILE.length - 1; i += 1) {
+    for (let j = 0; j < segments; j += 1) {
+      const a = i * segments + j;
+      const b = i * segments + ((j + 1) % segments);
+      const c = a + segments;
+      const d = b + segments;
+      // Counter-clockwise from outside, so the normals face out.
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
   const material = new MeshStandardMaterial({
     color: BODY_COLOR,
     roughness: 0.38,
@@ -79,21 +115,19 @@ function buildFuselage() {
   return { geometry, material };
 }
 
-const FUSELAGE_PROFILE = fuselageProfile();
-
-/** Fuselage radius at SVG x (0 outside the body). */
-function fuselageRadiusAt(x: number) {
-  const pts = FUSELAGE_PROFILE;
-  if (x <= pts[0].y || x >= pts[pts.length - 1].y) return 0;
-  for (let i = 1; i < pts.length; i += 1) {
-    const a = pts[i - 1];
-    const b = pts[i];
-    if (x <= b.y) {
-      const t = b.y > a.y ? (x - a.y) / (b.y - a.y) : 0;
-      return a.x + (b.x - a.x) * t;
+/** Body cross-section at SVG x, or null outside the body. */
+function fuselageAt(x: number): { cy: number; r: number } | null {
+  const rings = FUSELAGE_PROFILE;
+  if (x <= rings[0].x || x >= rings[rings.length - 1].x) return null;
+  for (let i = 1; i < rings.length; i += 1) {
+    const a = rings[i - 1];
+    const b = rings[i];
+    if (x <= b.x) {
+      const t = b.x > a.x ? (x - a.x) / (b.x - a.x) : 0;
+      return { cy: a.cy + (b.cy - a.cy) * t, r: a.r + (b.r - a.r) * t };
     }
   }
-  return 0;
+  return null;
 }
 
 /**
@@ -111,12 +145,23 @@ const TIP_THICKNESS = 0.2;
 
 /** Distance from (x, y) to the fuselage surface; 0 when inside it. */
 function distanceOutsideBody(x: number, y: number) {
+  const body = fuselageAt(x);
+  if (body) return Math.max(0, Math.abs(y - body.cy) - body.r);
   const dy = Math.abs(y - BODY_AXIS_Y);
-  const radius = fuselageRadiusAt(x);
-  if (radius > 0) return Math.max(0, dy - radius);
   // Behind the tail tip: distance to the tip point.
-  const tipX = FUSELAGE_PROFILE[0].y;
+  const tipX = FUSELAGE_PROFILE[0].x;
   return x < tipX ? Math.hypot(tipX - x, dy) : dy;
+}
+
+/**
+ * Half-depth of the round body at (x, y), in SVG units; 0 outside it. Used
+ * to keep the slab inside the body where it narrows towards the nose tip.
+ */
+function bodyHalfDepthAt(x: number, y: number) {
+  const body = fuselageAt(x);
+  if (!body || body.r <= 0) return 0;
+  const k = Math.abs(y - body.cy) / body.r;
+  return k >= 1 ? 0 : body.r * Math.sqrt(1 - k * k);
 }
 
 function taperTowardsTips(geometry: BufferGeometry) {
@@ -126,10 +171,15 @@ function taperTowardsTips(geometry: BufferGeometry) {
   for (let i = 0; i < position.count; i += 1) {
     const x = position.getX(i);
     const y = position.getY(i);
-    const t = Math.min(1, distanceOutsideBody(x, y) / TAPER_LENGTH);
+    const outside = distanceOutsideBody(x, y);
+    const t = Math.min(1, outside / TAPER_LENGTH);
     // Ease-out: thins quickly off the body, then runs out to a fine edge.
     const eased = 1 - (1 - t) * (1 - t);
-    const half = ROOT_HALF_THICKNESS * (1 - (1 - TIP_THICKNESS) * eased);
+    let half = ROOT_HALF_THICKNESS * (1 - (1 - TIP_THICKNESS) * eased);
+    // Near the pointed nose the body is thinner than the slab: stay inside.
+    if (outside === 0 && x > NOSE_ARC_CX) {
+      half = Math.min(half, Math.max(0.5, bodyHalfDepthAt(x, y) * 0.8));
+    }
     position.setZ(i, midZ + (position.getZ(i) - midZ) * (half / fullHalf));
   }
   position.needsUpdate = true;

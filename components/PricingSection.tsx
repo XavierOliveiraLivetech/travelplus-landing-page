@@ -13,6 +13,7 @@ import {
   type Plano,
 } from "@/lib/site-data";
 import styles from "@/app/site.module.css";
+import { Glows } from "./Glows";
 
 function PricingCard({
   plano,
@@ -103,6 +104,7 @@ export function PricingSection() {
       id="planos"
       className={styles.pricing}
     >
+      <Glows layout="pricing" />
       <div className={styles.sectionInner}>
         <h2 className={styles.sectionTitle} data-reveal>
           {PRICING_SECTION.title}
