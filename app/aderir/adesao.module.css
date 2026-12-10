@@ -706,12 +706,6 @@ button.stepButton:focus-visible {
   letter-spacing: 0.5em;
 }
 
-.fieldHint {
-  margin: 0;
-  font-size: var(--font-12);
-  color: var(--ink-muted);
-}
-
 .fieldError {
   margin: 0;
   font-size: var(--font-14);

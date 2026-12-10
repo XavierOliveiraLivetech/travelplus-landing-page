@@ -89,27 +89,10 @@
   padding: 1.5rem;
 }
 
-.includedLabel {
-  margin: 0.75rem 0 0;
-  font-size: var(--font-12);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--ink-muted);
-}
-
 .required {
   color: #b42318;
   text-decoration: none;
   border: 0;
-}
-
-.highlights {
-  margin: 0;
-  padding-left: 1.1rem;
-  color: var(--ink-soft);
-  font-size: var(--font-14);
-  line-height: 1.5;
 }
 
 .formTitle {
