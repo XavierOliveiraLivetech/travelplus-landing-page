@@ -272,29 +272,25 @@ select {
   color: var(--brand-blue);
 }
 
-/* ── Page transitions (View Transitions API via React <ViewTransition>) ──
-   Home → Aderir: home slides out left, aderir slides in from the right.
-   Aderir → Home: aderir slides out right, home slides in from the left. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-}
-
-::view-transition-group(*) {
+/* ── Page transitions (components/HistorySlideTransition) ──
+   Only the root is captured, i.e. the visible screen, never the whole page.
+   forward (to any other page): the old screen slides out left, the new one in
+   from the right. back (to the landing): the mirror image. */
+::view-transition-group(root) {
   animation-duration: 0.55s;
   animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-::view-transition-new(.page-slide-from-right) {
+html[data-page-slide="forward"]::view-transition-new(root) {
   animation: page-in-from-right 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
-::view-transition-old(.page-slide-to-left) {
+html[data-page-slide="forward"]::view-transition-old(root) {
   animation: page-out-to-left 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
-::view-transition-new(.page-slide-from-left) {
+html[data-page-slide="back"]::view-transition-new(root) {
   animation: page-in-from-left 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
-::view-transition-old(.page-slide-to-right) {
+html[data-page-slide="back"]::view-transition-old(root) {
   animation: page-out-to-right 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 

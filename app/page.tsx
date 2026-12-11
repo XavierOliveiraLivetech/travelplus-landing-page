@@ -2,8 +2,7 @@ import { SiteContent } from "./SiteContent";
 
 export default function Home() {
   return (
-    // No page slide (test): the View Transition snapshot covers the whole (very
-    // tall) page, suspected of making navigation take seconds on iPhone Safari.
+    // The page slide lives in components/HistorySlideTransition (visible screen only).
     <SiteContent />
   );
 }

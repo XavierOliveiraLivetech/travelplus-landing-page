@@ -28,8 +28,7 @@ export default async function DorPage({ params }: Props) {
   if (!dor) notFound();
 
   return (
-    // No page slide (test): the View Transition snapshot covers the whole (very
-    // tall) page, suspected of making navigation take seconds on iPhone Safari.
+    // The page slide lives in components/HistorySlideTransition (visible screen only).
     <DorContent dor={dor} />
   );
 }

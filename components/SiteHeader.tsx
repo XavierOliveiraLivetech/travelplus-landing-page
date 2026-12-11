@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { type ComponentProps, useEffect, useId, useRef, useState } from "react";
 import { FaArrowRight, FaChevronDown } from "react-icons/fa6";
 import styles from "@/app/site.module.css";
@@ -71,6 +71,17 @@ export function SiteHeader() {
   const doresToggleRef = useRef<HTMLButtonElement>(null);
   /** Transparent over dark hero media until the hero title reaches the nav */
   const [overHero, setOverHero] = useState(true);
+  const router = useRouter();
+
+  // A menu is open: fetch every page it leads to now, so the tap that follows
+  // swaps pages at once. (<Link> only prefetches links on screen, and the
+  // "Problemas" rows stay hidden until their group is expanded.)
+  useEffect(() => {
+    if (!menuOpen && !doresOpen) return;
+    for (const href of ["/", "/aderir", ...DORES.map((dor) => dorHref(dor.slug))]) {
+      if (href !== pathname) router.prefetch(href);
+    }
+  }, [menuOpen, doresOpen, pathname, router]);
 
   useEffect(() => {
     const title = document.getElementById("hero-title");

@@ -1,25 +1,31 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useLayoutEffect } from "react";
 import { REDUCED_MOTION_QUERY } from "@/lib/motionQueries";
 
 /**
- * Page slides are driven by React's <ViewTransition> (see app/page.tsx and
- * app/aderir/page.tsx). Link clicks run inside a transition, so they animate.
+ * Page slides between routes, using a snapshot of the *visible screen* only.
  *
- * Browser back/forward does not: React flushes updates made *during* a native
- * `popstate` event synchronously (for scroll restoration), which skips view
- * transitions. This component catches `popstate` before Next's router
- * listener and replays it on the next task, outside the native event, so the
- * navigation becomes a regular transition and the same slide animations run.
- * Only route changes are replayed; hash changes inside a page are untouched.
+ * React's <ViewTransition> around each page named the page element, so the
+ * browser snapshotted the whole page (8000+ px tall on the landing) on every
+ * navigation, which took seconds on iPhone Safari. Here the transition is
+ * started by hand and only the root is captured: the root snapshot is the
+ * viewport, whatever the page height.
  *
- * Scroll restoration is manual: the browser's own restoration runs before the
- * replayed popstate swaps the page, so it would restore the landing's position
- * on the (much shorter) /aderir page and get clamped. Instead the position of
- * every history entry is remembered here and applied, without smooth
- * scrolling, in the same commit that renders the page it belongs to.
+ * - Link clicks to another page (capture phase): the default navigation is
+ *   cancelled (Next's <Link> skips prevented clicks; its own onClick still
+ *   runs) and router.push runs inside document.startViewTransition.
+ * - Browser back/forward: the native `popstate` is caught before Next's router
+ *   listener and replayed inside the view transition.
+ * - The transition's update finishes in the layout effect of the commit that
+ *   renders the new page, after the scroll position has been set.
+ * - Direction: to the landing the new page comes from the left, anywhere else
+ *   from the right (html[data-page-slide], styles in globals.css).
+ *
+ * Scroll restoration is manual: the position of every history entry is
+ * remembered here and applied, without smooth scrolling, in the same commit
+ * that renders the page it belongs to.
  */
 
 const POSITIONS_KEY = "tp-scroll-positions";
@@ -30,6 +36,64 @@ let replaying = false;
 let pendingRestore: number | null = null;
 /** Last known scroll position per history entry URL. */
 let positions: Record<string, number> = {};
+/** Next's router, set once the component has mounted. */
+let router: ReturnType<typeof useRouter> | null = null;
+/** Ends the running page slide's DOM update (set while one is pending). */
+let finishSwap: (() => void) | null = null;
+
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+/** Longest the old screen may stay frozen while the next page loads. */
+const SWAP_TIMEOUT_MS = 2500;
+
+/** "/travelplus/aderir/" → "/aderir" (no basePath, no trailing slash). */
+function routePath(pathname: string) {
+  const path = BASE_PATH && pathname.startsWith(BASE_PATH) ? pathname.slice(BASE_PATH.length) : pathname;
+  return path.replace(/(.)\/$/, "$1") || "/";
+}
+
+function canSlide() {
+  return (
+    typeof document.startViewTransition === "function" &&
+    !window.matchMedia(REDUCED_MOTION_QUERY).matches
+  );
+}
+
+/**
+ * Run a page change inside a view transition that slides the visible screen.
+ * `swap` starts the navigation; the update ends when the new page commits.
+ */
+function slideTo(nextPathname: string, swap: () => void) {
+  if (!canSlide()) {
+    swap();
+    return;
+  }
+  const html = document.documentElement;
+  const direction = routePath(nextPathname) === "/" ? "back" : "forward";
+  finishSwap?.();
+  html.dataset.pageSlide = direction;
+
+  const transition = document.startViewTransition(
+    () =>
+      new Promise<void>((resolve) => {
+        // Next page still loading: unfreeze the screen and drop the slide
+        // (it would only move the old page); the page swaps when it arrives.
+        const timer = window.setTimeout(() => {
+          transition.skipTransition();
+          done();
+        }, SWAP_TIMEOUT_MS);
+        function done() {
+          window.clearTimeout(timer);
+          if (finishSwap === done) finishSwap = null;
+          resolve();
+        }
+        finishSwap = done;
+        swap();
+      }),
+  );
+  transition.finished.finally(() => {
+    if (html.dataset.pageSlide === direction) delete html.dataset.pageSlide;
+  });
+}
 
 function entryKey() {
   return window.location.pathname + window.location.search + window.location.hash;
@@ -65,9 +129,40 @@ function savePosition() {
   positions[entryKey()] = window.scrollY;
 }
 
-/** Record the entry being left before a link (page or #hash) changes the URL. */
+/**
+ * Record the entry being left before a link (page or #hash) changes the URL,
+ * and slide to another page when the link leads to one.
+ */
 function onLinkClick(event: MouseEvent) {
-  if ((event.target as Element | null)?.closest?.("a[href]")) savePosition();
+  const anchor = (event.target as Element | null)?.closest?.("a[href]");
+  if (!(anchor instanceof HTMLAnchorElement)) return;
+  savePosition();
+
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    (anchor.target && anchor.target !== "_self") ||
+    anchor.hasAttribute("download") ||
+    !router ||
+    !canSlide()
+  ) {
+    return;
+  }
+
+  const url = new URL(anchor.href);
+  if (url.origin !== window.location.origin) return;
+  if (BASE_PATH && !url.pathname.startsWith(BASE_PATH)) return;
+  // Same page (#hash jumps): handled by InPageLinks / the browser
+  if (routePath(url.pathname) === routePath(window.location.pathname)) return;
+
+  event.preventDefault();
+  const href = url.pathname.slice(BASE_PATH.length) + url.search + url.hash;
+  const nav = router;
+  slideTo(url.pathname, () => nav.push(href));
 }
 
 function persistPositions() {
@@ -97,20 +192,19 @@ function onPopState(event: PopStateEvent) {
   // Another page: restore once React has rendered it (see the layout effect).
   pendingRestore = targetForCurrentEntry() ?? -1;
 
-  if (window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
-  if (typeof document.startViewTransition !== "function") return;
+  if (!canSlide()) return;
 
   event.stopImmediatePropagation();
   const state = event.state;
 
-  window.setTimeout(() => {
+  slideTo(window.location.pathname, () => {
     replaying = true;
     try {
       window.dispatchEvent(new PopStateEvent("popstate", { state }));
     } finally {
       replaying = false;
     }
-  }, 0);
+  });
 }
 
 function trackPushes() {
@@ -136,22 +230,30 @@ if (typeof window !== "undefined") {
   // Registered at module load, i.e. before Next's router attaches its listener.
   window.addEventListener("popstate", onPopState, { capture: true });
   window.addEventListener("scroll", savePosition, { passive: true });
-  document.addEventListener("click", onLinkClick, true);
+  // window, capture: before React sees the click (Next's <Link> skips prevented ones)
+  window.addEventListener("click", onLinkClick, true);
   window.addEventListener("pagehide", persistPositions);
   trackPushes();
 }
 
 export function HistorySlideTransition() {
   const pathname = usePathname();
+  const nextRouter = useRouter();
+
+  useLayoutEffect(() => {
+    router = nextRouter;
+  }, [nextRouter]);
 
   // Runs in the commit that swaps the page, before the view transition
   // captures the new page, so it slides in already at the right place.
   useLayoutEffect(() => {
-    if (pendingRestore === null) return;
-    const target = pendingRestore;
-    pendingRestore = null;
-    if (target >= 0) scrollInstantly(target);
-    else if (!scrollToHashInstantly()) scrollInstantly(0);
+    if (pendingRestore !== null) {
+      const target = pendingRestore;
+      pendingRestore = null;
+      if (target >= 0) scrollInstantly(target);
+      else if (!scrollToHashInstantly()) scrollInstantly(0);
+    }
+    finishSwap?.();
   }, [pathname]);
 
   // Reload / reopened tab: manual restoration means the browser won't put the

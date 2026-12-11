@@ -300,9 +300,9 @@
       color-mix(in srgb, var(--brand-orange) 14%, transparent) 0%,
       transparent 55%
     ),
-    color-mix(in srgb, var(--brand-blue-deep) 62%, transparent);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    color-mix(in srgb, var(--brand-blue-deep) 84%, transparent);
+  /* No backdrop blur: a full-screen blur is costly on phones, a denser tint
+     hides the page just as well. */
   opacity: 0;
   cursor: pointer;
   pointer-events: none;
