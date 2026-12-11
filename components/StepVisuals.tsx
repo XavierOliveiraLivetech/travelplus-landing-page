@@ -20,7 +20,7 @@ import {
   useState,
 } from "react";
 import { REDUCED_MOTION_QUERY } from "@/lib/motionQueries";
-import { useSectionActive } from "@/lib/useSectionActive";
+import { useRevealed, useSectionActive } from "@/lib/useSectionActive";
 import styles from "./StepVisuals.module.css";
 import { assetPath } from "@/lib/assetPath";
 import { cx } from "@/lib/cx";
@@ -155,7 +155,10 @@ export function useStepTurn(
   // Desktop row: visible once the story has faded the section in.
   const shown = useSectionActive(ref);
   const view = useFullyInView(ref, independent);
-  const active = independent ? view.inView : shown;
+  // Independent cards also wait for their scroll reveal, so a demo never
+  // plays (and is half over) while its card is still fading in.
+  const revealed = useRevealed(ref);
+  const active = independent ? view.inView && revealed : shown;
   const onScreen = independent ? view.onScreen : shown;
   const update = seq?.update;
   // Wait for any earlier card that is still playing on screen with this one.

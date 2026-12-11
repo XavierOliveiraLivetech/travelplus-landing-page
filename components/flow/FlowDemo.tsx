@@ -140,11 +140,15 @@ export function FlowDemo({
   // Start from the first scene every time its section becomes the active one
   // (unless the visitor paused it: then it waits exactly where it stopped).
   const inView = useSectionActive(rootRef);
+  // Bumped each time the demo leaves the screen: the scenes remount, so their
+  // CSS animations start over from 0% instead of resuming half way.
+  const [round, setRound] = useState(0);
   useEffect(() => {
     if (!paused) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- restarts the demo when the section comes into view
       setScene(0);
       setFinished(false);
+      if (!inView) setRound((r) => r + 1);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inView]);
@@ -168,9 +172,11 @@ export function FlowDemo({
   );
 
   const active = reduced ? reducedScene : scene;
-  // A paused demo keeps its running class so its CSS animations hold their
-  // frame instead of restarting from 0% (which would blank the scene).
-  const running = !reduced && (inView || paused);
+  // The running class stays on even off screen: there the animations wait,
+  // paused at 0%, so the card shows the demo's first frame (not the finished
+  // scene) until it starts. A visitor's pause keeps them on its frame too.
+  const running = !reduced;
+  const holding = running && (paused || !inView);
 
   return (
     <div
@@ -181,7 +187,7 @@ export function FlowDemo({
     >
       <div
         ref={rootRef}
-        className={cx(styles.card, running && styles.running, paused && styles.paused)}
+        className={cx(styles.card, running && styles.running, holding && styles.paused)}
         data-running={running || undefined}
       >
         <div className={styles.appBar}>
@@ -228,6 +234,7 @@ export function FlowDemo({
 
         {/* One segment per step, coloured once the flow reaches it */}
         <div
+          key={round}
           className={styles.progress}
           style={{ "--steps": scenes.length } as CssVars}
           hidden={hideProgress}
@@ -250,7 +257,7 @@ export function FlowDemo({
         <div className={styles.stage} aria-hidden="true">
           {scenes.map(({ key, View }, i) => (
             <div
-              key={scenes.length === 1 ? `${key}-${cycle}` : key}
+              key={`${key}-${round}-${scenes.length === 1 ? cycle : 0}`}
               className={cx(styles.scene, i === active && styles.sceneActive)}
               data-active={i === active || undefined}
             >

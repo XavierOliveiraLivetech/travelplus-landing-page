@@ -95,7 +95,7 @@ export const DORES: Dor[] = [
       "Acaba com os preços copiados à mão: no TravelPlus, o orçamento sai da própria pesquisa, com os valores certos.",
     pain: {
       title: "Preços em todo o lado. Copiados à mão para mais um orçamento.",
-      body: "O voo num site, o hotel noutro, os extras num email. Cada orçamento é montado peça a peça, a passar valores para um documento, e basta um número mal copiado para perder a margem.",
+      body: "O voo num site, o hotel noutro, os extras num email. Montas cada orçamento peça a peça, a passar valores para um documento, e basta um número mal copiado para perderes a margem.",
       visual: "copy",
     },
     solution: {
@@ -122,23 +122,23 @@ export const DORES: Dor[] = [
     slug: "fora-de-horas",
     title: "Vendas perdidas fora de horas",
     summary:
-      "À noite e ao fim de semana a agência fecha, mas os clientes não. Com o widget do TravelPlus, o teu site pesquisa ofertas a qualquer hora.",
+      "À noite e ao fim de semana a tua agência fecha, mas os teus clientes não. Com o widget do TravelPlus, o teu site pesquisa ofertas a qualquer hora.",
     pain: {
-      title: "À noite e ao fim de semana, o cliente quer reservar. E a agência está fechada.",
+      title: "À noite e ao fim de semana, o teu cliente quer reservar. E a tua agência está fechada.",
       body: "Muitos clientes só têm tempo para planear as férias depois do trabalho. Se o teu site tiver apenas um formulário de contacto e não permitir aos clientes fazer pesquisas nem reservas, estás automaticamente a perder clientes.",
       visual: "closed",
     },
     solution: {
-      title: "O teu site continua a vender quando a agência fecha.",
+      title: "O teu site continua a vender quando a tua agência fecha.",
       lead: "O motor de pesquisa do TravelPlus no teu site, com o teu domínio e a imagem da tua agência.",
       points: [
         {
           title: "Pesquisa a qualquer hora",
-          body: "O cliente vê ofertas reais dos teus operadores à noite e ao fim de semana.",
+          body: "O teu cliente vê ofertas reais dos teus operadores à noite e ao fim de semana.",
         },
         {
           title: "Com a tua marca",
-          body: "Cores, logo e domínio da agência, sem levar o cliente para outro site.",
+          body: "Cores, logo e domínio da tua agência, sem levares o cliente para outro site.",
         },
         {
           title: "Pedidos completos de manhã",
@@ -152,10 +152,10 @@ export const DORES: Dor[] = [
     slug: "tempo",
     title: "Pouco tempo para vender",
     summary:
-      "Muitas pesquisas e muitos orçamentos deixam pouco tempo para vender. O TravelPlus trata da parte repetitiva, da pesquisa ao pagamento.",
+      "Muitas pesquisas e muitos orçamentos deixam-te pouco tempo para vender. O TravelPlus trata da parte repetitiva, da pesquisa ao pagamento.",
     pain: {
       title: "Muitas pesquisas. Muitos orçamentos. Pouco tempo para vender.",
-      body: "O dia passa entre sites de operadores, folhas de cálculo e emails. Quando finalmente terminas essas tarefas, já não sobra tempo para vender.",
+      body: "O teu dia passa entre sites de operadores, folhas de cálculo e emails. Quando finalmente terminas essas tarefas, já não sobra tempo para vender.",
       visual: "time",
     },
     solution: {
@@ -164,14 +164,14 @@ export const DORES: Dor[] = [
       points: [
         {
           title: "Preços de cada operador com um clique",
-          body: "Comparação entre operadores numa única pesquisa.",
+          body: "Comparas os operadores numa única pesquisa.",
         },
         {
           title: "Dados preenchidos apenas uma vez",
-          body: "Passageiros e pagamento no mesmo fluxo, sem precisar de copiar dados entre ferramentas.",
+          body: "Passageiros e pagamento no mesmo fluxo, sem precisares de copiar dados entre ferramentas.",
         },
         {
-          title: "Mais tempo para dedicar aos clientes",
+          title: "Mais tempo para dedicares aos teus clientes",
           body: "Menos tarefas repetidas, mais conversas que acabam em reserva.",
         },
       ],
@@ -182,7 +182,7 @@ export const DORES: Dor[] = [
 
 export const HERO = {
   title: "A tecnologia que faz a tua agência vender mais viagens",
-  lead: "Motor de pesquisa, orçamentos, reservas e gestão - pensado para agências que querem trabalhar com mais rapidez e organização.",
+  lead: "Motor de pesquisa, orçamentos, reservas e gestão - pensado para a tua agência trabalhar com mais rapidez e organização.",
 };
 
 export const PROBLEM = {
@@ -199,7 +199,7 @@ export const FEATURES = [
   {
     id: "operadores",
     title: "Motor multi-operador",
-    body: "Compara pacotes de vários operadores numa só pesquisa, com resultados rápidos para a tua equipa e clientes.",
+    body: "Compara pacotes de vários operadores numa só pesquisa, com resultados rápidos para a tua equipa e para os teus clientes.",
   },
   {
     id: "orcamentos",
@@ -214,7 +214,7 @@ export const FEATURES = [
   {
     id: "cliente",
     title: "Área reservada do cliente",
-    body: "O cliente acompanha propostas e reservas num espaço próprio - com a tua agência em destaque.",
+    body: "O teu cliente acompanha propostas e reservas num espaço próprio - com a tua agência em destaque.",
   },
 ] as const;
 
@@ -222,17 +222,17 @@ export const STEPS = [
   {
     step: "01",
     title: "Escolhes o plano",
-    body: "Entry, Standard, Premium ou Enterprise - conforme o tamanho da equipa e o nível de branding.",
+    body: "Entry, Standard, Premium ou Enterprise - conforme o tamanho da tua equipa e o nível de branding que queres.",
   },
   {
     step: "02",
-    title: "Configuras a agência",
+    title: "Configuras a tua agência",
     body: "Domínio, logo, utilizadores e operadores. Em pouco tempo a pesquisa está pronta a usar.",
   },
   {
     step: "03",
     title: "Vendes no teu fluxo",
-    body: "A equipa pesquisa, orçamenta e reserva sem sair da plataforma - e o cliente acompanha tudo online.",
+    body: "A tua equipa pesquisa, orçamenta e reserva sem sair da plataforma - e o teu cliente acompanha tudo online.",
   },
 ] as const;
 
@@ -281,7 +281,7 @@ export const PLANOS: Plano[] = [
   {
     slug: "standard",
     nome: "Standard",
-    descricao: "O equilíbrio certo para a maioria das agências.",
+    descricao: "O equilíbrio certo para a tua agência crescer.",
     requires_sales_contact: false,
     highlighted: true,
     precos: { mensal: 99, semestral: 549, anual: 999 },
@@ -296,7 +296,7 @@ export const PLANOS: Plano[] = [
   {
     slug: "premium",
     nome: "Premium",
-    descricao: "Mais capacidade e branding completo.",
+    descricao: "Mais capacidade e a tua marca em todo o lado.",
     requires_sales_contact: false,
     precos: { mensal: 199, semestral: 1099, anual: 1999 },
     feature_highlights: [
@@ -310,7 +310,7 @@ export const PLANOS: Plano[] = [
   {
     slug: "enterprise",
     nome: "Enterprise",
-    descricao: "À medida - acompanhamento personalizado.",
+    descricao: "À tua medida - com acompanhamento personalizado.",
     requires_sales_contact: true,
     precos: { mensal: null, semestral: null, anual: null },
     feature_highlights: [

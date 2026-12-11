@@ -70,3 +70,35 @@ export function useSectionActive(
 
   return active;
 }
+
+/**
+ * True once the element's scroll reveal (and "Como funciona" gate, if any)
+ * has shown it — the reveal half of useSectionActive, without its own
+ * on-screen test. For demos that already decide visibility themselves.
+ */
+export function useRevealed(ref: RefObject<HTMLElement | null>) {
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const reveal = el.closest<HTMLElement>("[data-reveal]");
+    const gate = el.closest<HTMLElement>("[data-reveal-gate]");
+    const sync = () =>
+      setRevealed(
+        !reveal?.hasAttribute("data-reveal-pending") &&
+          (!gate || gate.dataset.revealed === "true"),
+      );
+    const mo = new MutationObserver(sync);
+    if (reveal) {
+      mo.observe(reveal, { attributes: true, attributeFilter: ["data-reveal-pending"] });
+    }
+    if (gate) {
+      mo.observe(gate, { attributes: true, attributeFilter: ["data-revealed"] });
+    }
+    sync();
+    return () => mo.disconnect();
+  }, [ref]);
+
+  return revealed;
+}

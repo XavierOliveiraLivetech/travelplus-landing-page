@@ -241,7 +241,7 @@ export function AderirContent({ planos }: AderirContentProps) {
             <div className={styles.intro}>
               <h1 className={styles.title}>Pedido Enterprise</h1>
               <p className={styles.lead}>
-                Conta-nos o que a agência precisa e a equipa comercial responde por email.
+                Conta-nos do que a tua agência precisa e a nossa equipa comercial responde-te por email.
               </p>
             </div>
             {successMailto ? (

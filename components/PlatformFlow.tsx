@@ -720,9 +720,14 @@ export function PlatformFlow({ toggleInBar = false }: { toggleInBar?: boolean } 
   // Start from the first scene every time its section becomes the active one
   // (unless the visitor paused it: then it waits exactly where it stopped).
   const inView = useSectionActive(rootRef);
+  // Bumped each time the demo leaves the screen: the scenes remount, so their
+  // CSS animations start over from 0% instead of resuming half way.
+  const [round, setRound] = useState(0);
   useEffect(() => {
+    if (paused) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restarts the demo when the section comes into view
-    if (!paused) setScene(0);
+    setScene(0);
+    if (!inView) setRound((r) => r + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inView]);
 
@@ -733,9 +738,11 @@ export function PlatformFlow({ toggleInBar = false }: { toggleInBar?: boolean } 
   );
 
   const active = reduced ? 1 : scene;
-  // A paused demo keeps its running class so its CSS animations hold their
-  // frame instead of restarting from 0% (which would blank the scene).
-  const running = !reduced && (inView || paused);
+  // The running class stays on even off screen: there the animations wait,
+  // paused at 0%, so the card shows the demo's first frame (not the finished
+  // scene) until it starts. A visitor's pause keeps them on its frame too.
+  const running = !reduced;
+  const holding = running && (paused || !inView);
 
   // The card is aria-hidden, so the button can't live inside its app bar:
   // pin it over the bar's vertical centre instead (the bar's height changes
@@ -759,7 +766,7 @@ export function PlatformFlow({ toggleInBar = false }: { toggleInBar?: boolean } 
     <div ref={visualRef} className={cx(styles.visual, toggleInBar && styles.toggleInBar)}>
       <div
         ref={rootRef}
-        className={cx(styles.card, running && styles.running, paused && styles.paused)}
+        className={cx(styles.card, running && styles.running, holding && styles.paused)}
         aria-hidden="true"
       >
         <div ref={barRef} className={styles.appBar}>
@@ -800,6 +807,7 @@ export function PlatformFlow({ toggleInBar = false }: { toggleInBar?: boolean } 
 
         {/* One segment per step, coloured once the flow reaches it */}
         <div
+          key={round}
           className={styles.progress}
           style={{ "--steps": SCENES.length } as CssVars}
         >
@@ -820,7 +828,7 @@ export function PlatformFlow({ toggleInBar = false }: { toggleInBar?: boolean } 
         <div className={styles.stage}>
           {SCENE_VIEWS.map((View, i) => (
             <div
-              key={SCENES[i].key}
+              key={`${SCENES[i].key}-${round}`}
               className={cx(styles.scene, i === active && styles.sceneActive)}
             >
               <View />

@@ -644,7 +644,7 @@ export function AdesaoWizard({
                       ? "Não encontramos nenhum e-mail associado ao teu RNAVT."
                       : agencia.emails.length === 1
                         ? "Encontramos 1 e-mail associado ao teu RNAVT."
-                        : `Encontramos ${agencia.emails.length} e-mails associados ao teu RNAVT. Escolhe o e-mail para o qual deve ser enviado o código de verificação.`}
+                        : `Encontramos ${agencia.emails.length} e-mails associados ao teu RNAVT. Escolhe o e-mail onde queres receber o código de verificação.`}
                   </p>
                 </header>
                 <fieldset
@@ -862,8 +862,8 @@ export function AdesaoWizard({
                   Efetua o pagamento
                 </h2>
                 <p className={styles.slideLead}>
-                Paga no multibanco ou no teu homebanking. Assim que o pagamento for efetuado, irá ser enviado um email para{" "}
-                <strong>{email}</strong> para criar o acesso à plataforma.
+                Paga no multibanco ou no teu homebanking. Assim que o pagamento entrar, vais receber um email em{" "}
+                <strong>{email}</strong> para criares o teu acesso à plataforma.
                 </p>
                 <dl className={styles.mbDados}>
                   <div>
@@ -901,7 +901,7 @@ export function AdesaoWizard({
                 </h2>
                 <p className={styles.slideLead}>
                   Enviámos um convite para <strong>{email}</strong>. Abre o link do email para
-                  escolher o email do administrador e entrar no TravelPlus.
+                  escolheres o email do administrador e entrares no TravelPlus.
                 </p>
                 <dl className={styles.recap}>
                   <div>

@@ -38,7 +38,7 @@ export const METODOS_PAGAMENTO: {
   descricao: string;
 }[] = [
   { id: "mbway", label: "MB WAY", descricao: "Efetua o pagamento na app do MB WAY no teu telemóvel." },
-  { id: "multibanco", label: "Referência Multibanco", descricao: "Efetua o pagamento no multibanco ou no homebanking." },
+  { id: "multibanco", label: "Referência Multibanco", descricao: "Efetua o pagamento no multibanco ou no teu homebanking." },
 ];
 
 export type EmailRnavt = {

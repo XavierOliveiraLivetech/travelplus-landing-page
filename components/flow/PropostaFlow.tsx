@@ -61,7 +61,7 @@ function SaveModal() {
             <FaXmark aria-hidden />
           </span>
         </span>
-        <span className={s.saveText}>Escolha como pretende guardar ou partilhar o orçamento.</span>
+        <span className={s.saveText}>Escolhe como queres guardar ou partilhar o orçamento.</span>
         <span className={s.saveBtn}>
           <FaDownload aria-hidden />
           Descarregar PDF
