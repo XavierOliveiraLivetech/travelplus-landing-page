@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ViewTransition } from "react";
 import { DORES } from "@/lib/site-data";
 import { DorContent } from "./DorContent";
 
@@ -29,9 +28,8 @@ export default async function DorPage({ params }: Props) {
   if (!dor) notFound();
 
   return (
-    // Like /aderir: comes in from the right, goes back out to the right.
-    <ViewTransition enter="page-slide-from-right" exit="page-slide-to-right" default="none">
-      <DorContent dor={dor} />
-    </ViewTransition>
+    // No page slide (test): the View Transition snapshot covers the whole (very
+    // tall) page, suspected of making navigation take seconds on iPhone Safari.
+    <DorContent dor={dor} />
   );
 }

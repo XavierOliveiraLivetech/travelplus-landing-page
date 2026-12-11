@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { ViewTransition } from "react";
 import { AderirContent } from "./AderirContent";
 import { PLANOS } from "@/lib/site-data";
 
@@ -11,9 +10,8 @@ export const metadata: Metadata = {
 export default function AderirPage() {
   // ?plano= is read in the browser (AderirContent) so the page can be exported statically.
   return (
-    // Adesão enters from the right and leaves back to the right when returning home.
-    <ViewTransition enter="page-slide-from-right" exit="page-slide-to-right" default="none">
-      <AderirContent planos={PLANOS} />
-    </ViewTransition>
+    // No page slide (test): the View Transition snapshot covers the whole (very
+    // tall) page, suspected of making navigation take seconds on iPhone Safari.
+    <AderirContent planos={PLANOS} />
   );
 }
