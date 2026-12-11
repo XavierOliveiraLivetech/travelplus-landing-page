@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ComponentProps, useEffect, useId, useRef, useState } from "react";
+import { type ComponentProps, type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { FaArrowRight, FaChevronDown } from "react-icons/fa6";
 import styles from "@/app/site.module.css";
 import { assetPath } from "@/lib/assetPath";
@@ -176,6 +176,26 @@ export function SiteHeader() {
     setMobileDoresOpen(false);
   }
 
+  /**
+   * A menu link was tapped. When it slides to another page
+   * (HistorySlideTransition has prevented the click), the menu stays open: the
+   * slide snapshots the screen with the menu on it, and closing it in the same
+   * tap would flip the header and the status bar colour behind that snapshot.
+   * The new page brings its own, closed header.
+   */
+  function closeMenuOnLink(event: MouseEvent<HTMLAnchorElement>) {
+    if (!event.defaultPrevented) closeMenu();
+  }
+
+  // Same header kept across a page change (e.g. one dor page to another)
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+    setMobileDoresOpen(false);
+    setDoresOpen(false);
+  }
+
   return (
     <>
       <header
@@ -320,7 +340,7 @@ export function SiteHeader() {
                     className={cx(styles.mnavLink, isActive && styles.mnavLinkActive)}
                     aria-current={isActive ? "location" : undefined}
                     tabIndex={menuOpen ? 0 : -1}
-                    onClick={closeMenu}
+                    onClick={closeMenuOnLink}
                   >
                     <span className={styles.mnavText}>
                       <span className={styles.mnavLabel}>{link.label}</span>
@@ -367,7 +387,7 @@ export function SiteHeader() {
                               href={href}
                               className={cx(styles.mnavSubLink, current && styles.mnavSubLinkActive)}
                               aria-current={current ? "page" : undefined}
-                              onClick={closeMenu}
+                              onClick={closeMenuOnLink}
                             >
                               <span className={styles.mnavLabel}>{dor.title}</span>
                             </Link>
@@ -390,7 +410,7 @@ export function SiteHeader() {
               href="/aderir"
               className={styles.mnavCtaButton}
               tabIndex={menuOpen ? 0 : -1}
-              onClick={closeMenu}
+              onClick={closeMenuOnLink}
             >
               Aderir
               <FaArrowRight aria-hidden />
