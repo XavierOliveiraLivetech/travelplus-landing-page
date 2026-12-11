@@ -129,8 +129,21 @@ export function ScrollReveal() {
         if (inShowZone(r, z)) entering.push({ el, r });
         else stillPending.push(el);
       }
+      // A group shares one box, so its members tie on top: they then enter in
+      // document order (the copy before the demo beside it, wherever each sits).
+      const sameGroup = (a: HTMLElement, b: HTMLElement) =>
+        Boolean(a.dataset.revealGroup) &&
+        a.dataset.revealGroup === b.dataset.revealGroup;
       entering
-        .sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left)
+        .sort(
+          (a, b) =>
+            a.r.top - b.r.top ||
+            (sameGroup(a.el, b.el)
+              ? a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING
+                ? -1
+                : 1
+              : a.r.left - b.r.left),
+        )
         .forEach(({ el }, step) =>
           show(el, Math.min(step, MAX_STAGGER_STEPS) * STAGGER_MS),
         );

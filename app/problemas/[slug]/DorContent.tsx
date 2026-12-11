@@ -70,7 +70,7 @@ export function DorContent({ dor }: { dor: Dor }) {
         <section id="problema" className={styles.section} aria-labelledby="problema-title">
           <Glows layout="problem" />
           <div className={cx(site.sectionInner, styles.split)}>
-            <div className={styles.splitCopy} data-reveal>
+            <div className={styles.splitCopy} data-reveal data-reveal-group="problema">
               <h2 id="problema-title" className={site.sectionTitle}>
                 {dor.pain.title}
               </h2>
@@ -78,14 +78,16 @@ export function DorContent({ dor }: { dor: Dor }) {
             </div>
 
             {/* Scenes that are a window of their own (the browser tabs) sit
-                straight on the page; the rest keep the bento card around them */}
+                straight on the page; the rest keep the bento card around them.
+                Copy and scene share a reveal group: on a tall screen the scene
+                must not fade in (and start playing) before its text. */}
             <div
               className={
                 BARE_SCENES.has(dor.pain.visual)
                   ? styles.sceneBare
                   : cx(featureStyles.card, styles.visualCard)
               }
-              data-reveal
+              data-reveal data-reveal-group="problema"
             >
               <DorPainVisual id={dor.pain.visual} />
             </div>
@@ -95,7 +97,7 @@ export function DorContent({ dor }: { dor: Dor }) {
         <section id="solucao" className={styles.section} aria-labelledby="solucao-title">
           <Glows layout="features" />
           <div className={cx(site.sectionInner, styles.split, styles.splitMirror)}>
-            <div className={styles.splitCopy} data-reveal>
+            <div className={styles.splitCopy} data-reveal data-reveal-group="solucao">
               <h2 id="solucao-title" className={site.sectionTitle}>
                 {dor.solution.title}
               </h2>
@@ -161,7 +163,7 @@ export function DorContent({ dor }: { dor: Dor }) {
 function SolutionVisual({ visual }: { visual: DorSolutionVisual }) {
   if (visual.kind === "tools-merge") {
     return (
-      <div className={styles.demo} data-reveal>
+      <div className={styles.demo} data-reveal data-reveal-group="solucao">
         <ToolsMerge />
       </div>
     );
@@ -169,7 +171,7 @@ function SolutionVisual({ visual }: { visual: DorSolutionVisual }) {
 
   if (visual.kind === "search-widget") {
     return (
-      <div className={styles.demo} data-reveal>
+      <div className={styles.demo} data-reveal data-reveal-group="solucao">
         <SearchWidget />
       </div>
     );
@@ -177,7 +179,7 @@ function SolutionVisual({ visual }: { visual: DorSolutionVisual }) {
 
   if (visual.kind === "proposta") {
     return (
-      <div className={styles.demo} data-reveal>
+      <div className={styles.demo} data-reveal data-reveal-group="solucao">
         <PropostaFlow priceNote />
       </div>
     );
@@ -185,7 +187,7 @@ function SolutionVisual({ visual }: { visual: DorSolutionVisual }) {
 
   if (visual.kind === "platform") {
     return (
-      <div className={styles.demo} data-reveal>
+      <div className={styles.demo} data-reveal data-reveal-group="solucao">
         <PlatformFlow toggleInBar />
       </div>
     );
@@ -197,7 +199,7 @@ function SolutionVisual({ visual }: { visual: DorSolutionVisual }) {
     <div
       className={cx(featureStyles.card, styles.visualCard, styles.featureCard)}
       data-feature-card
-      data-reveal
+      data-reveal data-reveal-group="solucao"
     >
       {feature && (
         <div className={featureStyles.copy}>
