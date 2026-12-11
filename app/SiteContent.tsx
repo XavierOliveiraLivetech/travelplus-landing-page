@@ -1,19 +1,17 @@
 import { FeaturesDial } from "@/components/FeaturesDial";
 import { Glows } from "@/components/Glows";
-import { GrowBand } from "@/components/GrowBand";
 import { HeroPhoto } from "@/components/HeroPhoto";
 import { PlatformFlow } from "@/components/PlatformFlow";
 import { PricingSection } from "@/components/PricingSection";
 import { ReturnSectionTracker } from "@/components/ReturnSectionTracker";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { SiteClosing } from "@/components/SiteClosing";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StepsJourney } from "@/components/StepsJourney";
 import { ToolsMerge } from "@/components/ToolsMerge";
-import Image from "next/image";
 import Link from "next/link";
-import { CTA, HERO, PROBLEM } from "@/lib/site-data";
+import { HERO, PROBLEM } from "@/lib/site-data";
 import styles from "./site.module.css";
-import { assetPath } from "@/lib/assetPath";
 
 export function SiteContent() {
   return (
@@ -73,68 +71,7 @@ export function SiteContent() {
         <StepsJourney />
         <PricingSection />
 
-        <section id="contacto" className={styles.ctaBlock}>
-          <GrowBand className={styles.cta}>
-            <div className={styles.ctaInner}>
-              <div className={styles.ctaCopy} data-reveal data-reveal-group="cta">
-                <h2 className={styles.ctaTitle}>{CTA.title}</h2>
-                <p className={styles.ctaLead}>{CTA.lead}</p>
-                <div className={styles.ctaActions}>
-                  <Link href="/aderir" className={styles.primaryButton}>
-                    Aderir
-                  </Link>
-                </div>
-              </div>
-              <div className={styles.ctaVisual} data-reveal data-reveal-group="cta">
-                <PlatformFlow />
-              </div>
-            </div>
-          </GrowBand>
-
-          <footer className={styles.footer}>
-            <Glows layout="footer" />
-            <div className={styles.footerInner}>
-              <div className={styles.footerTop}>
-                <div className={styles.footerBrand}>
-                  <Image
-                    src={assetPath("/brand/logo-mark.png")}
-                    alt="TravelPlus"
-                    width={120}
-                    height={48}
-                    className={styles.footerLogo}
-                  />
-                </div>
-
-                <nav className={styles.footerNav} aria-label="Rodapé">
-                  <ul className={styles.footerList}>
-                    <li>
-                      <a href="#produto">Produto</a>
-                    </li>
-                    <li>
-                      <a href="#como-funciona">Como funciona</a>
-                    </li>
-                    <li>
-                      <a href="#planos">Planos</a>
-                    </li>
-                  </ul>
-                </nav>
-
-                <div className={styles.footerCta}>
-                  <Link
-                    href="/aderir"
-                    className={`${styles.primaryButton} ${styles.footerCtaButton}`}
-                  >
-                    Aderir
-                  </Link>
-                </div>
-              </div>
-
-              <div className={styles.footerBottom}>
-                <p>© {new Date().getFullYear()} TravelPlus. Todos os direitos reservados.</p>
-              </div>
-            </div>
-          </footer>
-        </section>
+        <SiteClosing />
       </main>
     </div>
   );

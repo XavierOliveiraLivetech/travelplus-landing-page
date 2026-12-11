@@ -1,3 +1,6 @@
+import type { FeatureId } from "@/components/FeatureVisuals";
+import type { DorPainVisualId } from "@/components/DorPainVisuals";
+
 export const SALES_EMAIL = "info@livetech.pt";
 /** Plataforma TravelPlus — destino do botão final da adesão. */
 export const PLATFORM_URL = "https://app.travelplus.pt";
@@ -14,6 +17,168 @@ export function formatPlanoPrice(value: number | null): string {
     maximumFractionDigits: 2,
   }).format(value);
 }
+
+/**
+ * Dores (pain points): the header's "Problemas" dropdown and one page each
+ * at /problemas/<slug>. Placeholder data: this will come from the admin page.
+ *
+ * Each page pictures the pain with its own animation (components/DorPainVisuals)
+ * and the fix with a demo the homepage already uses:
+ * - feature: one of the bento's animated cards (components/FeatureVisuals)
+ * - tools-merge: the scattered tools merging into TravelPlus (ToolsMerge)
+ * - proposta: the "Proposta em PDF" demo from the Coming Soon page (PropostaFlow)
+ * - platform: the full search → payment demo (PlatformFlow)
+ */
+export type DorPoint = { title: string; body?: string };
+
+export type DorSolutionVisual =
+  | { kind: "feature"; id: FeatureId }
+  | { kind: "tools-merge" }
+  | { kind: "platform" }
+  | { kind: "proposta" }
+  | { kind: "search-widget" };
+
+export type Dor = {
+  slug: string;
+  /** Short name of the pain: menu row and page title */
+  title: string;
+  /** Meta description of the dor's page */
+  summary: string;
+  pain: { title: string; body: string; visual: DorPainVisualId };
+  solution: {
+    title: string;
+    lead: string;
+    points: DorPoint[];
+    visual: DorSolutionVisual;
+  };
+};
+
+export function dorHref(slug: string) {
+  return `/problemas/${slug}`;
+}
+
+export const DORES: Dor[] = [
+  {
+    slug: "pesquisa",
+    title: "Pesquisa operador a operador",
+    summary:
+      "Deixa de repetir a mesma pesquisa em cada operador: o TravelPlus pesquisa em todos ao mesmo tempo e mostra as ofertas lado a lado.",
+    pain: {
+      title: "Dezenas de separadores abertos. O mesmo pedido, pesquisado operador a operador.",
+      body: "Repetes a mesma pesquisa em todos os operadores, vezes sem conta: o mesmo destino, as mesmas datas e o mesmo número de passageiros. E, no fim, ainda tens de comparar tudo à mão.",
+      visual: "tabs",
+    },
+    solution: {
+      title: "Uma pesquisa. Todos os teus operadores.",
+      lead: "O motor multi-operador pesquisa ao mesmo tempo em todos os operadores com que trabalhas e devolve as ofertas lado a lado.",
+      points: [
+        {
+          title: "Escreves o pedido uma vez",
+          body: "Destino, datas e passageiros num só formulário, para todos os operadores.",
+        },
+        {
+          title: "Ofertas no mesmo formato",
+          body: "Preço, hotel e voo lado a lado, seja qual for o operador.",
+        },
+        {
+          title: "O melhor preço à vista",
+          body: "Comparas num relance, sem folhas de cálculo ao lado.",
+        },
+      ],
+      visual: { kind: "feature", id: "operadores" },
+    },
+  },
+  {
+    slug: "orcamentos",
+    title: "Orçamentos feitos à mão",
+    summary:
+      "Acaba com os preços copiados à mão: no TravelPlus, o orçamento sai da própria pesquisa, com os valores certos.",
+    pain: {
+      title: "Preços em todo o lado. Copiados à mão para mais um orçamento.",
+      body: "O voo num site, o hotel noutro, os extras num email. Cada orçamento é montado peça a peça, a passar valores para um documento, e basta um número mal copiado para perder a margem.",
+      visual: "copy",
+    },
+    solution: {
+      title: "Um orçamento pronto a enviar num clique.",
+      lead: "O TravelPlus junta pesquisa, preços e extras numa só plataforma. Os valores e os dados da pesquisa entram sozinhos no orçamento, sem erros pelo caminho.",
+      points: [
+        {
+          title: "Sem copiar valores",
+          body: "Os valores passam automaticamente para o orçamento.",
+        },
+        {
+          title: "Escolha dos extras",
+          body: "O preço total é atualizado à medida que escolhes os seguros e os serviços.",
+        },
+        {
+          title: "Orçamento pronto a enviar",
+          body: "Envias o orçamento com as cores da tua agência.",
+        },
+      ],
+      visual: { kind: "proposta" },
+    },
+  },
+  {
+    slug: "fora-de-horas",
+    title: "Vendas perdidas fora de horas",
+    summary:
+      "À noite e ao fim de semana a agência fecha, mas os clientes não. Com o widget do TravelPlus, o teu site pesquisa ofertas a qualquer hora.",
+    pain: {
+      title: "À noite e ao fim de semana, o cliente quer reservar. E a agência está fechada.",
+      body: "Muitos clientes só têm tempo para planear as férias depois do trabalho. Se o teu site tiver apenas um formulário de contacto e não permitir aos clientes fazer pesquisas nem reservas, estás automaticamente a perder clientes.",
+      visual: "closed",
+    },
+    solution: {
+      title: "O teu site continua a vender quando a agência fecha.",
+      lead: "O motor de pesquisa do TravelPlus no teu site, com o teu domínio e a imagem da tua agência.",
+      points: [
+        {
+          title: "Pesquisa a qualquer hora",
+          body: "O cliente vê ofertas reais dos teus operadores à noite e ao fim de semana.",
+        },
+        {
+          title: "Com a tua marca",
+          body: "Cores, logo e domínio da agência, sem levar o cliente para outro site.",
+        },
+        {
+          title: "Pedidos completos de manhã",
+          body: "Cada pedido chega com destino, datas e a oferta que o cliente escolheu.",
+        },
+      ],
+      visual: { kind: "search-widget" },
+    },
+  },
+  {
+    slug: "tempo",
+    title: "Pouco tempo para vender",
+    summary:
+      "Muitas pesquisas e muitos orçamentos deixam pouco tempo para vender. O TravelPlus trata da parte repetitiva, da pesquisa ao pagamento.",
+    pain: {
+      title: "Muitas pesquisas. Muitos orçamentos. Pouco tempo para vender.",
+      body: "O dia passa entre sites de operadores, folhas de cálculo e emails. Quando finalmente terminas essas tarefas, já não sobra tempo para vender.",
+      visual: "time",
+    },
+    solution: {
+      title: "Da pesquisa ao pagamento, num só fluxo.",
+      lead: "O TravelPlus trata da parte repetitiva: pesquisa em vários operadores, soma o valor dos extras ao preço total e guarda os dados dos passageiros. A tua equipa fica com mais tempo para vender!",
+      points: [
+        {
+          title: "Preços de cada operador com um clique",
+          body: "Comparação entre operadores numa única pesquisa.",
+        },
+        {
+          title: "Dados preenchidos apenas uma vez",
+          body: "Passageiros e pagamento no mesmo fluxo, sem precisar de copiar dados entre ferramentas.",
+        },
+        {
+          title: "Mais tempo para dedicar aos clientes",
+          body: "Menos tarefas repetidas, mais conversas que acabam em reserva.",
+        },
+      ],
+      visual: { kind: "platform" },
+    },
+  },
+];
 
 export const HERO = {
   title: "A tecnologia que faz a tua agência vender mais viagens",

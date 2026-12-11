@@ -66,6 +66,20 @@
   z-index: 2;
 }
 
+/* toggleInBar: the badge at the app bar's right end, over the window. The
+   bar keeps room for it so the stepper never runs under the button. */
+.motionToggleBar {
+  position: absolute;
+  top: var(--toggle-y, 1.5rem);
+  right: 0.75rem;
+  z-index: 2;
+  transform: translateY(-50%);
+}
+
+.toggleInBar .appBar {
+  padding-right: 2.75rem;
+}
+
 /* ——— App bar: logo + flow stepper ——— */
 
 .appBar {
@@ -648,6 +662,93 @@
 
   .field:not(:last-child) {
     border-right: 1px solid var(--linha);
+  }
+}
+
+/* ——— SearchWidget: the search bar on its own (agency site widget) ——— */
+
+.widget {
+  container-type: inline-size;
+}
+
+.widgetBox {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.widgetBtn {
+  min-height: 2.6rem;
+}
+
+/* Wide enough: one row, like the platform's own search form — the four
+   fields and "Pesquisar" inside one white bar. Narrower, the bar wraps its
+   fields and the button drops below it (above). */
+@container (min-width: 38rem) {
+  .widgetBox {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.45rem 0.45rem 0.45rem 0;
+    border: 1px solid var(--soft-line);
+    border-radius: var(--ui-radius-box);
+    background: var(--branco);
+    box-shadow: 0 10px 24px -18px rgb(24 0 72 / 0.35);
+  }
+
+  /* Unequal, like the reference form: the date needs the most room */
+  .widgetBox .searchBar {
+    grid-template-columns:
+      minmax(0, 1.05fr) minmax(0, 0.85fr) minmax(0, 1.25fr) minmax(0, 0.95fr);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .widgetBox .field {
+    padding-inline: 0.7rem 0.6rem;
+  }
+
+  .widgetBox .field:nth-child(-n + 2) {
+    border-bottom: 0;
+  }
+
+  .widgetBox .field:not(:last-child) {
+    border-right: 1px solid var(--linha);
+  }
+
+  .widgetBtn {
+    align-self: stretch;
+    min-height: 0;
+    padding-inline: 1.4rem;
+  }
+}
+
+.widget[data-waiting] .char {
+  opacity: 0;
+}
+
+/* The field being typed into looks focused (timings set per field in TSX) */
+/* Square fields (straight dividers); the bar's rounded edge clips the
+   focus tint at its outer corners */
+.widget .searchBar {
+  overflow: hidden;
+}
+
+.widget.running .field {
+  animation: fieldFocus var(--focus-dur, 0ms) var(--ease-out) var(--focus-at, 0ms);
+}
+
+@keyframes fieldFocus {
+  0%,
+  100% {
+    background: transparent;
+  }
+  10%,
+  88% {
+    background: color-mix(in srgb, var(--brand-orange) 5%, var(--branco));
   }
 }
 

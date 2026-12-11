@@ -122,6 +122,104 @@
   border-radius: 2px;
 }
 
+/* ——— Desktop "Problemas" dropdown: same card + rows as the mobile sheet ——— */
+.navDrop {
+  --mnav-duration: 460ms;
+  --mnav-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --mnav-stagger: 35ms;
+  position: relative;
+  display: flex;
+}
+
+.navDropToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.navDropChevron {
+  position: relative;
+  /* The glyph sits low in its box: lift it to the text's optical middle
+     and spin it around the drawn chevron, not the box */
+  top: -1px;
+  flex-shrink: 0;
+  font-size: 0.65rem;
+  transform-origin: 50% 56%;
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+.navDropOpen .navDropChevron {
+  transform: rotate(180deg);
+}
+
+.navDropPanel {
+  position: absolute;
+  top: calc(100% + 1.1rem);
+  left: 50%;
+  z-index: 1;
+  width: 21rem;
+  padding: 0.6rem;
+  border-radius: 1.5rem;
+  background: var(--branco);
+  border: 1px solid color-mix(in srgb, var(--branco) 60%, var(--linha));
+  box-shadow:
+    0 2px 6px color-mix(in srgb, var(--brand-blue-deep) 10%, transparent),
+    0 28px 64px -12px color-mix(in srgb, var(--brand-blue-deep) 55%, transparent);
+  transform-origin: 50% -1rem;
+  opacity: 0;
+  transform: translateX(-50%) translateY(-0.75rem) scale(0.96);
+  visibility: hidden;
+  transition:
+    opacity 260ms var(--ease-out),
+    transform var(--mnav-duration) var(--mnav-ease),
+    visibility 0s linear var(--mnav-duration);
+}
+
+/* Invisible bridge over the gap so the pointer can travel to the panel */
+.navDropPanel::before {
+  content: "";
+  position: absolute;
+  inset: -1.1rem 0 100%;
+}
+
+.navDropOpen .navDropPanel {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+  visibility: visible;
+  transition:
+    opacity 260ms var(--ease-out),
+    transform var(--mnav-duration) var(--mnav-ease),
+    visibility 0s;
+}
+
+.navDropItem {
+  opacity: 0;
+  transform: translateY(-0.4rem);
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+.navDropOpen .navDropItem {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 380ms var(--ease-out),
+    transform var(--mnav-duration) var(--mnav-ease);
+  transition-delay: calc(60ms + var(--mnav-i, 0) * var(--mnav-stagger));
+}
+
+.navDropPanel .mnavLink:hover,
+.navDropPanel .mnavLinkActive {
+  background: color-mix(in srgb, var(--brand-blue) 5%, transparent);
+}
+
 /* Mobile-first: hidden until the desktop nav shows (min-width: 768px), so
    it shares the exact same switch as the nav / menu toggle — no gap at
    fractional widths like 767.5px where both used to appear. Below that,
@@ -354,6 +452,89 @@
 
 .mnavLink:hover .mnavArrow {
   transform: translateX(2px);
+}
+
+/* "Problemas" row: a toggle that unfolds the dores beneath it */
+.mnavGroupToggle {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mnavGroupChevron {
+  font-size: 0.7rem;
+}
+
+.mnavGroupOpen .mnavGroupChevron {
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
+  color: var(--branco);
+  transform: rotate(180deg);
+}
+
+.mnavGroupToggle:hover .mnavArrow {
+  transform: none;
+}
+
+.mnavGroupOpen .mnavGroupToggle:hover .mnavArrow {
+  transform: rotate(180deg);
+}
+
+.mnavGroupBody {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 360ms var(--mnav-ease, var(--ease-out));
+}
+
+.mnavGroupOpen .mnavGroupBody {
+  grid-template-rows: 1fr;
+}
+
+.mnavSubList {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0 0 0 1rem;
+  padding: 0 0 0 0.75rem;
+  list-style: none;
+  border-left: 1px solid var(--ui-line);
+}
+
+.mnavSubList li:last-child {
+  margin-bottom: 0.4rem;
+}
+
+.mnavSubLink {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.8rem;
+  color: var(--brand-blue);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--motion-base) var(--ease-out);
+}
+
+.mnavSubLink .mnavLabel {
+  font-size: 0.875rem;
+}
+
+.mnavSubLink:hover,
+.mnavSubLink:active,
+.mnavSubLinkActive {
+  background: color-mix(in srgb, var(--brand-blue) 5%, transparent);
+}
+
+.mnavSubLink:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand-orange) 70%, transparent);
+  outline-offset: 2px;
 }
 
 .mnavCta {
@@ -1512,13 +1693,25 @@
   .mnavCtaButton svg,
   .fabLid,
   .fabBase,
-  .fabToggle {
+  .fabToggle,
+  .navDropPanel,
+  .navDropOpen .navDropPanel,
+  .navDropItem,
+  .navDropOpen .navDropItem,
+  .navDropChevron,
+  .mnavGroupBody {
     transition: none;
   }
 
   .mnavSheet,
-  .mnavItem {
+  .mnavItem,
+  .navDropItem {
     transform: none;
+  }
+
+  .navDropPanel,
+  .navDropOpen .navDropPanel {
+    transform: translateX(-50%);
   }
 
   .fabRootOpen .fabLid,

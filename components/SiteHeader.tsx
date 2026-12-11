@@ -2,18 +2,40 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
-import { FaArrowRight } from "react-icons/fa6";
+import { usePathname } from "next/navigation";
+import { type ComponentProps, useEffect, useId, useRef, useState } from "react";
+import { FaArrowRight, FaChevronDown } from "react-icons/fa6";
 import styles from "@/app/site.module.css";
 import { assetPath } from "@/lib/assetPath";
 import type { CssVars } from "@/lib/cssVars";
 import { cx } from "@/lib/cx";
+import { DORES, dorHref } from "@/lib/site-data";
 
 const NAV_LINKS = [
   { href: "#produto", label: "Produto", hint: "Conhece a nossa plataforma" },
   { href: "#como-funciona", label: "Como funciona", hint: "Três passos até começar a vender" },
   { href: "#planos", label: "Planos", hint: "Os nossos planos" },
 ] as const;
+
+/** The "Problemas" dropdown sits after this many plain links (0 = first) */
+const DORES_AFTER = 0;
+const DORES_LABEL = "Problemas";
+const DORES_HINT = "Os problemas que resolvemos";
+
+type SectionLinkProps = Omit<ComponentProps<"a">, "href"> & {
+  /** "#produto" — a section of the landing page */
+  href: string;
+  onHome: boolean;
+};
+
+/**
+ * Link to a landing section: a plain in-page "#id" jump on the landing
+ * (components/InPageLinks), a route change to "/#id" from any other page.
+ */
+function SectionLink({ href, onHome, ...rest }: SectionLinkProps) {
+  if (onHome) return <a href={href} {...rest} />;
+  return <Link href={`/${href}`} {...rest} />;
+}
 
 /** Section currently under the header — used to mark the active menu row */
 function findActiveHref(): string | null {
@@ -36,8 +58,17 @@ const THEME_SOLID = "#ffffff";
 
 export function SiteHeader() {
   const menuId = useId();
+  // usePathname has no basePath; the static export adds a trailing slash
+  const pathname = (usePathname() || "/").replace(/(.)\/$/, "$1");
+  const onHome = pathname === "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState<string | null>(null);
+  const doresId = useId();
+  const mobileDoresId = useId();
+  const [doresOpen, setDoresOpen] = useState(false);
+  const [mobileDoresOpen, setMobileDoresOpen] = useState(false);
+  const doresRef = useRef<HTMLDivElement>(null);
+  const doresToggleRef = useRef<HTMLButtonElement>(null);
   /** Transparent over dark hero media until the hero title reaches the nav */
   const [overHero, setOverHero] = useState(true);
 
@@ -89,6 +120,27 @@ export function SiteHeader() {
     };
   }, [menuOpen]);
 
+  // Desktop dropdown: close on outside press or Escape
+  useEffect(() => {
+    if (!doresOpen) return;
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!doresRef.current?.contains(event.target as Node)) setDoresOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setDoresOpen(false);
+      doresToggleRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [doresOpen]);
+
   // While the menu is open the header melts into the dark scrim
   const solid = !overHero && !menuOpen;
 
@@ -110,6 +162,7 @@ export function SiteHeader() {
 
   function closeMenu() {
     setMenuOpen(false);
+    setMobileDoresOpen(false);
   }
 
   return (
@@ -131,10 +184,73 @@ export function SiteHeader() {
           </Link>
 
           <nav className={styles.nav} aria-label="Principal">
-            {NAV_LINKS.map((link) => (
-              <a key={link.href} href={link.href} className={styles.navLink}>
+            {NAV_LINKS.slice(0, DORES_AFTER).map((link) => (
+              <SectionLink
+                key={link.href}
+                href={link.href}
+                onHome={onHome}
+                className={styles.navLink}
+              >
                 {link.label}
-              </a>
+              </SectionLink>
+            ))}
+
+            <div
+              ref={doresRef}
+              className={cx(styles.navDrop, doresOpen && styles.navDropOpen)}
+            >
+              <button
+                ref={doresToggleRef}
+                type="button"
+                className={cx(styles.navLink, styles.navDropToggle)}
+                aria-expanded={doresOpen}
+                aria-controls={doresId}
+                onClick={() => setDoresOpen((open) => !open)}
+              >
+                {DORES_LABEL}
+                <FaChevronDown className={styles.navDropChevron} aria-hidden />
+              </button>
+
+              <div id={doresId} className={styles.navDropPanel} inert={!doresOpen}>
+                <ul className={styles.mnavList}>
+                  {DORES.map((dor, index) => {
+                    const href = dorHref(dor.slug);
+                    const current = pathname === href;
+                    return (
+                    <li
+                      key={dor.slug}
+                      className={styles.navDropItem}
+                      style={{ "--mnav-i": String(index) } as CssVars}
+                    >
+                      <Link
+                        href={href}
+                        className={cx(styles.mnavLink, current && styles.mnavLinkActive)}
+                        aria-current={current ? "page" : undefined}
+                        onClick={() => setDoresOpen(false)}
+                      >
+                        <span className={styles.mnavText}>
+                          <span className={styles.mnavLabel}>{dor.title}</span>
+                        </span>
+                        <span className={styles.mnavArrow} aria-hidden>
+                          <FaArrowRight />
+                        </span>
+                      </Link>
+                    </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+
+            {NAV_LINKS.slice(DORES_AFTER).map((link) => (
+              <SectionLink
+                key={link.href}
+                href={link.href}
+                onHome={onHome}
+                className={styles.navLink}
+              >
+                {link.label}
+              </SectionLink>
             ))}
           </nav>
 
@@ -148,7 +264,7 @@ export function SiteHeader() {
             aria-expanded={menuOpen}
             aria-controls={menuId}
             aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => (menuOpen ? closeMenu() : setMenuOpen(true))}
           >
             <span className={styles.fabGlyph} aria-hidden>
               <span className={styles.fabLid} />
@@ -177,16 +293,19 @@ export function SiteHeader() {
           aria-hidden={!menuOpen}
         >
           <ul className={styles.mnavList}>
-            {NAV_LINKS.map((link, index) => {
+            {NAV_LINKS.map((link, linkIndex) => {
               const isActive = activeHref === link.href;
-              return (
+              // The dropdown row takes slot DORES_AFTER in the stagger
+              const index = linkIndex >= DORES_AFTER ? linkIndex + 1 : linkIndex;
+              const linkItem = (
                 <li
                   key={link.href}
                   className={styles.mnavItem}
                   style={{ "--mnav-i": String(index) } as CssVars}
                 >
-                  <a
+                  <SectionLink
                     href={link.href}
+                    onHome={onHome}
                     className={cx(styles.mnavLink, isActive && styles.mnavLinkActive)}
                     aria-current={isActive ? "location" : undefined}
                     tabIndex={menuOpen ? 0 : -1}
@@ -199,15 +318,62 @@ export function SiteHeader() {
                     <span className={styles.mnavArrow} aria-hidden>
                       <FaArrowRight />
                     </span>
-                  </a>
+                  </SectionLink>
                 </li>
               );
+              if (linkIndex !== DORES_AFTER) return linkItem;
+              return [
+                <li
+                  key="dores"
+                  className={cx(styles.mnavItem, styles.mnavGroup, mobileDoresOpen && styles.mnavGroupOpen)}
+                  style={{ "--mnav-i": String(DORES_AFTER) } as CssVars}
+                >
+                  <button
+                    type="button"
+                    className={cx(styles.mnavLink, styles.mnavGroupToggle)}
+                    aria-expanded={mobileDoresOpen}
+                    aria-controls={mobileDoresId}
+                    tabIndex={menuOpen ? 0 : -1}
+                    onClick={() => setMobileDoresOpen((open) => !open)}
+                  >
+                    <span className={styles.mnavText}>
+                      <span className={styles.mnavLabel}>{DORES_LABEL}</span>
+                      <span className={styles.mnavHint}>{DORES_HINT}</span>
+                    </span>
+                    <span className={cx(styles.mnavArrow, styles.mnavGroupChevron)} aria-hidden>
+                      <FaChevronDown />
+                    </span>
+                  </button>
+
+                  <div className={styles.mnavGroupBody} inert={!menuOpen || !mobileDoresOpen}>
+                    <ul id={mobileDoresId} className={styles.mnavSubList}>
+                      {DORES.map((dor) => {
+                        const href = dorHref(dor.slug);
+                        const current = pathname === href;
+                        return (
+                          <li key={dor.slug}>
+                            <Link
+                              href={href}
+                              className={cx(styles.mnavSubLink, current && styles.mnavSubLinkActive)}
+                              aria-current={current ? "page" : undefined}
+                              onClick={closeMenu}
+                            >
+                              <span className={styles.mnavLabel}>{dor.title}</span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </li>,
+                linkItem,
+              ];
             })}
           </ul>
 
           <div
             className={[styles.mnavItem, styles.mnavCta].join(" ")}
-            style={{ "--mnav-i": String(NAV_LINKS.length) } as CssVars}
+            style={{ "--mnav-i": String(NAV_LINKS.length + 1) } as CssVars}
           >
             <Link
               href="/aderir"

@@ -1,0 +1,302 @@
+/*
+ * /problemas/<slug> — page-only layout. Everything visual (type scale,
+ * buttons, cards, shadows, glows, reveals) comes from app/site.module.css
+ * and components/FeaturesDial.module.css; this file only places it.
+ */
+
+/* Same rhythm as every landing section: --section-pad-y top and bottom */
+.section {
+  position: relative;
+  padding: var(--section-pad-y) 0;
+}
+
+/* The first section under the hero sits a little lower, so it doesn't look
+   pressed against the photo (sections further down get two paddings apart) */
+.heroBlock + .section {
+  padding-top: calc(var(--section-pad-y) + 2rem);
+}
+
+.head {
+  margin-bottom: var(--section-head-gap);
+}
+
+/* ——— Compact hero: the landing's photo + tint (site.module.css .hero),
+   a band about half a screen tall holding only the dor's title ——— */
+.heroBlock {
+  /* Fixed header height to clear (large logo on hero), plus the notch strip */
+  --hero-header: calc(5.5rem + env(safe-area-inset-top, 0px));
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(19rem, 50svh, 30rem);
+}
+
+/* Outranks the landing's two-column hero grid and its tall padding;
+   keeps its entrance animation */
+.heroBlock .heroInner {
+  /* The landing stretches its hero on phones: centre the title in the
+     band ourselves, at every size */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* The landing's desktop grid sets align-items: center — keep the title
+     on the left content edge, like every section below */
+  align-items: flex-start;
+  align-self: stretch;
+  padding: var(--hero-header) var(--space) clamp(2rem, 5svh, 3.5rem);
+}
+
+.heroBlock .heroTitle {
+  max-width: 20ch;
+  font-size: clamp(2rem, min(6.4vw, 7svh), 3.4rem);
+}
+
+/* ——— #problema and #solucao: copy beside a demo ———
+ * One column on phones and tablets (copy first). Desktop: copy | demo in the
+ * landing hero's split; #solucao mirrors it (demo on the left) so the page
+ * zigzags. */
+.split {
+  display: grid;
+  align-items: center;
+  gap: var(--section-head-gap);
+}
+
+.splitCopy {
+  min-width: 0;
+}
+
+.points {
+  display: grid;
+  gap: 1.1rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.point {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.pointIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: 0.05rem;
+  border-radius: 999px;
+  background: var(--ui-orange-soft);
+  color: var(--brand-orange);
+  font-size: 0.7rem;
+}
+
+.pointTitle {
+  display: block;
+  font-size: var(--font-16);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--brand-blue);
+}
+
+.pointBody {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: var(--font-14);
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+/* The bento card around a demo. It brings the bento's grid placement, row
+   heights and desktop --vis-min: 0 (FeaturesDial.module.css); the
+   .split > selector outranks them */
+.split > .visualCard {
+  --vis-min: 17rem;
+  grid-column: auto;
+  order: 0;
+  width: 100%;
+  min-height: 0;
+  max-width: 36rem;
+  margin-inline: auto;
+  box-shadow: var(--ui-card-shadow);
+}
+
+/* A pain scene with no card around it: only its own window shows */
+.sceneBare {
+  --vis-min: 0;
+  width: 100%;
+  min-width: 0;
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
+/* Below desktop the bento pins a card's last child to a fixed illustration
+   height (FeaturesDial.module.css); a pain scene grows with its content */
+.split > .visualCard:not(.featureCard) > :last-child {
+  flex: 1 1 auto;
+  margin-top: 0;
+}
+
+/* The homepage's own demos (ToolsMerge, PlatformFlow) bring their frames */
+.demo {
+  width: 100%;
+  min-width: 0;
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
+@media (min-width: 1024px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: clamp(2.5rem, 5vw, 5rem);
+  }
+
+  /* Demo on the left, copy on the right */
+  .splitMirror {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+
+  .splitMirror > .splitCopy {
+    order: 2;
+  }
+
+  .split > .visualCard {
+    --vis-min: 19rem;
+    --scene-zoom: 1.3;
+    max-width: 40rem;
+    margin-inline: 0;
+  }
+
+  .demo {
+    max-width: 40rem;
+    margin-inline: 0;
+  }
+
+  /* No card around it: the window itself grows to fill the column */
+  .sceneBare {
+    --scene-zoom: 1.55;
+    max-width: 40rem;
+    margin-inline: 0;
+  }
+
+  /* The bento cards are drawn for the small homepage grid: scale the copy
+     and the demo together (zoom keeps them in the layout) so they fill the
+     larger card at the same proportions as on the homepage */
+  .split > .featureCard > * {
+    zoom: 1.35;
+  }
+
+  /* Even white space: as much above the title as between the copy and the
+     demo and below the demo (the demo centres itself in --vis-min) */
+  .split > .featureCard > :first-child {
+    padding-top: 1.5rem;
+  }
+
+  /* The bento fixes the demo's height (flex: 0 0 var(--vis-h)); here it
+     only needs a minimum, so the space around it stays even */
+  .split > .featureCard > :last-child {
+    --vis-min: 9.7rem;
+    flex: 0 0 auto;
+    margin-top: 0;
+  }
+}
+
+/* ——— #outros-problemas: linked cards to the other dores ——— */
+.others {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* On desktop all the other dores share one row, however many there are */
+@media (min-width: 1024px) {
+  .others {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    gap: 1rem;
+  }
+}
+
+.other {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+  padding: 1.15rem 1.15rem 1.15rem 1.35rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 1.25rem;
+  background: var(--branco);
+  box-shadow: 0 1px 2px rgb(24 0 72 / 0.04);
+  color: var(--brand-blue);
+  text-decoration: none;
+  transition:
+    border-color var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-out);
+}
+
+.other:hover {
+  border-color: var(--ui-selected-line);
+  box-shadow: var(--ui-card-shadow);
+  transform: translateY(-2px);
+}
+
+.other:active {
+  transform: scale(0.985);
+}
+
+.other:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand-orange) 70%, transparent);
+  outline-offset: 3px;
+}
+
+.otherTitle {
+  font-size: var(--font-18);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+/* Same round arrow as the menu rows (site.module.css .mnavArrow) */
+.otherArrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  color: var(--brand-blue);
+  font-size: 0.8rem;
+  transition:
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-out);
+}
+
+.other:hover .otherArrow {
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
+  color: var(--branco);
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .other,
+  .otherArrow {
+    transition: none;
+  }
+
+  .other:hover,
+  .other:active,
+  .other:hover .otherArrow {
+    transform: none;
+  }
+}

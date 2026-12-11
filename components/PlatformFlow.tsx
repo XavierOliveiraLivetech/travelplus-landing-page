@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   LuCalendarDays,
   LuCheck,
@@ -18,6 +18,7 @@ import { usePausableTimeout } from "@/lib/usePausableTimeout";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { useSectionActive } from "@/lib/useSectionActive";
 import { MotionToggle } from "./MotionToggle";
+import { useStepTurn } from "./StepVisuals";
 import styles from "./PlatformFlow.module.css";
 import { assetPath } from "@/lib/assetPath";
 import type { CssVars } from "@/lib/cssVars";
@@ -646,8 +647,72 @@ const SCENE_VIEWS = [
   PaymentScene,
 ];
 
-export function PlatformFlow() {
+/**
+ * `toggleInBar`: the pause button sits at the right end of the window's app
+ * bar (like ToolsMerge) instead of under the demo — used on light pages,
+ * where the faint badge below the card is easy to miss.
+ */
+/** SearchWidget timeline: each field is typed in turn, then "Pesquisar" is clicked. */
+const WIDGET_START = 500;
+const WIDGET_FIELDS = (() => {
+  let at = WIDGET_START;
+  return SEARCH_FIELDS.map((f) => {
+    const field = { ...f, at };
+    at += typingMs(f.text) + FIELD_GAP + 260;
+    return field;
+  });
+})();
+const WIDGET_TYPED_END = WIDGET_FIELDS[WIDGET_FIELDS.length - 1].at
+  + typingMs(SEARCH_FIELDS[SEARCH_FIELDS.length - 1].text);
+const WIDGET_CURSOR = WIDGET_TYPED_END + 250;
+const WIDGET_PRESS = WIDGET_CURSOR + 650;
+/** Whole run, so the field focus and the click have finished before it is "done". */
+const WIDGET_MS = WIDGET_PRESS + 900;
+
+/**
+ * Just the platform's search bar and its "Pesquisar" button, as the widget an
+ * agency puts on its own site. Plays once when it comes into view (and again
+ * on return): the fields are filled one by one, then the cursor clicks
+ * "Pesquisar". Under reduced motion it shows the filled bar, still.
+ * Illustration only: the page copy carries the meaning.
+ */
+export function SearchWidget() {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = usePrefersReducedMotion();
+  const turn = useStepTurn(ref, 0, WIDGET_MS);
+  const running = turn && !reduced;
+  return (
+    <div
+      ref={ref}
+      className={cx(styles.visual, styles.widget, running && styles.running)}
+      // Before its turn the fields wait empty (the run starts from blank)
+      data-waiting={(!running && !reduced) || undefined}
+      aria-hidden="true"
+    >
+      <div className={cx(styles.widgetBox, styles.sceneActive)}>
+        <div className={styles.searchBar}>
+          {WIDGET_FIELDS.map((f) => (
+            <Field key={f.label} label={f.label} icon={f.icon} style={focusVars(f.text, f.at)}>
+              <Typed text={f.text} at={f.at} />
+            </Field>
+          ))}
+        </div>
+        <span
+          className={cx(styles.btnPrimary, styles.widgetBtn, styles.pressable)}
+          style={{ "--press": `${WIDGET_PRESS}ms` } as CssVars}
+        >
+          Pesquisar
+          <Cursor at={WIDGET_CURSOR} from="4rem, 2.5rem" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function PlatformFlow({ toggleInBar = false }: { toggleInBar?: boolean } = {}) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const visualRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduced = usePrefersReducedMotion();
@@ -672,14 +737,32 @@ export function PlatformFlow() {
   // frame instead of restarting from 0% (which would blank the scene).
   const running = !reduced && (inView || paused);
 
+  // The card is aria-hidden, so the button can't live inside its app bar:
+  // pin it over the bar's vertical centre instead (the bar's height changes
+  // with the card's container queries).
+  useLayoutEffect(() => {
+    const visual = visualRef.current;
+    const bar = barRef.current;
+    if (!toggleInBar || !visual || !bar) return;
+    const place = () =>
+      visual.style.setProperty(
+        "--toggle-y",
+        `${bar.getBoundingClientRect().top - visual.getBoundingClientRect().top + bar.offsetHeight / 2}px`,
+      );
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [toggleInBar]);
+
   return (
-    <div className={styles.visual}>
+    <div ref={visualRef} className={cx(styles.visual, toggleInBar && styles.toggleInBar)}>
       <div
         ref={rootRef}
         className={cx(styles.card, running && styles.running, paused && styles.paused)}
         aria-hidden="true"
       >
-        <div className={styles.appBar}>
+        <div ref={barRef} className={styles.appBar}>
           <span className={styles.dots}>
             <i />
             <i />
@@ -747,11 +830,11 @@ export function PlatformFlow() {
       </div>
       {!reduced && (
         <MotionToggle
-          className={styles.motionToggle}
+          className={toggleInBar ? styles.motionToggleBar : styles.motionToggle}
           paused={paused}
           onToggle={() => setPaused((p) => !p)}
           label="a demonstração da plataforma"
-          tone="dark"
+          tone={toggleInBar ? "light" : "dark"}
         />
       )}
     </div>
