@@ -14,11 +14,11 @@ const geist = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "TravelPlus — Software para agências de viagens",
+    default: "TravelPlus - Tecnologia para agências de viagens",
     template: "%s | TravelPlus",
   },
   description:
-    "Plataforma SaaS portuguesa para agências: motor de pesquisa multi-operador, widget no site, orçamentos, reservas e gestão num só lugar.",
+    "Tecnologia para agências de viagens: motor de pesquisa multi-operador, widget integrado no site da sua agência, orçamentos gerados automaticamente, reservas e gestão num só lugar.",
 };
 
 // viewport-fit=cover: on notched phones the page paints under the status bar
